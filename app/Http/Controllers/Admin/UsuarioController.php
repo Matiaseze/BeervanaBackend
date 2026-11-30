@@ -55,10 +55,10 @@ class UsuarioController extends Controller
             'buscado' => $buscado,
             'personal' => $filtrar(
                 User::whereIn('rol', User::ROLES_PERSONAL)->withCount('cobros')
-            )->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->get(),
+            )->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->orderBy('id')->paginate(15, ['*'], 'personal_page')->withQueryString(),
             'clientes' => $filtrar(
                 User::where('rol', User::ROL_CLIENTE)
-            )->orderBy('name')->paginate(15)->withQueryString(),
+            )->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
         ]);
     }
 

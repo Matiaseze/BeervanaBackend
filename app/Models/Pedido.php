@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Pedido extends Model
 {
-    /** Creado y reservando stock; el cliente todavia no eligio como pagar. */
+    /** Pago online iniciado o reserva anterior al checkout con medio de pago. */
     public const PENDIENTE = 'pendiente';
 
     /** El cliente confirmo que va a pagar en el local y tiene su comprobante. */
@@ -62,6 +62,20 @@ class Pedido extends Model
     public function items()
     {
         return $this->hasMany(PedidoItem::class);
+    }
+
+    public function pagos()
+    {
+        return $this->hasMany(Pago::class);
+    }
+
+    /** Excluye las reservas antiguas que siguen pendientes sin un medio elegido. */
+    public function scopeConMedioElegido(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query) {
+            $query->where('estado', '<>', self::PENDIENTE)
+                ->orWhereHas('pagos', fn (Builder $pagos) => $pagos->where('origen', Pago::ORIGEN_TIENDA));
+        });
     }
 
     public function factura()

@@ -18,7 +18,54 @@ class Cerveza extends Model
           and p.expira_en > now()
     )";
 
-    protected $fillable = ['nombre', 'precio', 'marca_id', 'graduacion', 'tipo_envase', 'estilo_id', 'ibu', 'capacidad', 'imagen', 'image_public_id', 'stock', 'descripcion'];
+    protected $fillable = ['nombre', 'precio', 'marca_id', 'graduacion', 'tipo_envase', 'estilo_id', 'ibu', 'capacidad', 'imagen', 'image_public_id', 'stock', 'descripcion', 'destacado', 'orden_destacado', 'precio_oferta', 'oferta_desde', 'oferta_hasta'];
+
+    protected $casts = [
+        'destacado' => 'boolean',
+        'oferta_desde' => 'datetime',
+        'oferta_hasta' => 'datetime',
+    ];
+
+    protected $appends = ['precio_final', 'oferta_activa', 'descuento_porcentaje'];
+
+    public function ofertaActiva(): bool
+    {
+        $ahora = now();
+        return $this->precio_oferta !== null
+            && (float) $this->precio_oferta > 0
+            && (float) $this->precio_oferta < (float) $this->precio
+            && $this->oferta_desde !== null && $this->oferta_hasta !== null
+            && $this->oferta_desde->lte($ahora) && $this->oferta_hasta->gt($ahora);
+    }
+
+    public function precioVigente(): float
+    {
+        return round((float) ($this->ofertaActiva() ? $this->precio_oferta : $this->precio), 2);
+    }
+
+    public function getPrecioFinalAttribute(): float
+    {
+        return $this->precioVigente();
+    }
+
+    public function getOfertaActivaAttribute(): bool
+    {
+        return $this->ofertaActiva();
+    }
+
+    public function getDescuentoPorcentajeAttribute(): int
+    {
+        return $this->ofertaActiva()
+            ? (int) floor((1 - $this->precioVigente() / (float) $this->precio) * 100 + 0.000001)
+            : 0;
+    }
+
+    public function scopeEnOferta(Builder $query): Builder
+    {
+        return $query->whereNotNull('precio_oferta')->where('precio_oferta', '>', 0)
+            ->whereColumn('precio_oferta', '<', 'precio')
+            ->where('oferta_desde', '<=', now())->where('oferta_hasta', '>', now());
+    }
 
     public function marca()
     {

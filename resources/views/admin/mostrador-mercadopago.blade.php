@@ -3,11 +3,12 @@
 @section('title', 'Cobro por Mercado Pago')
 
 @section('content')
-<div class="container-fluid py-4">
+<link rel="stylesheet" href="{{ asset('assets/css/admin-caja.css') }}">
+<div class="caja-panel caja-mostrador-mercadopago">
     <div class="row justify-content-center">
         <div class="col-lg-7">
 
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                 <h1 class="h4 mb-0">Cobro por Mercado Pago</h1>
                 <span class="badge bg-dark fs-6">{{ $pago->pedido->codigo }}</span>
             </div>
@@ -79,7 +80,7 @@
 
                     <hr>
 
-                    <div class="d-flex gap-2 justify-content-center">
+                    <div class="d-flex flex-wrap gap-2 justify-content-center">
                         <a href="{{ route('mostrador.index') }}" class="btn btn-outline-secondary">
                             Volver al mostrador
                         </a>
@@ -88,7 +89,9 @@
                              sigue viva en MP a propósito: si el cliente ya escaneó y
                              paga igual, ese pago tiene que llegar y procesarse. --}}
                         <form method="POST" action="{{ route('mostrador.mp.cancelar', $pago) }}"
-                              onsubmit="return confirm('Se cancela la espera de este cobro. Si el cliente ya escaneó el QR y paga igual, el pago se acredita lo mismo. ¿Seguir?')">
+                              data-confirm-title="Cancelar espera del cobro"
+                              data-confirm-message="Se cancela la espera de este cobro. Si el cliente ya escaneó el QR y paga igual, el pago se acredita de todos modos."
+                              data-confirm-button="Cancelar espera">
                             @csrf
                             <button type="submit" class="btn btn-outline-danger">Cancelar el cobro</button>
                         </form>

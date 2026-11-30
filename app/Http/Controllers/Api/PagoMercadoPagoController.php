@@ -52,7 +52,7 @@ class PagoMercadoPagoController extends Controller
 
         return response()->json([
             'init_point' => $pago->init_point,
-            'pago' => $this->comoJson($pago),
+            'pago' => $pago->datosCheckout(),
         ], 201);
     }
 
@@ -78,7 +78,7 @@ class PagoMercadoPagoController extends Controller
         $pedido = $pedido->fresh();
 
         return response()->json([
-            'pago' => $this->comoJson($pago),
+            'pago' => $pago->datosCheckout(),
             'pedido_estado' => $pedido->estado,
             // Va acá para que el frontend pueda llevar al comprobante apenas se
             // acredita, sin tener que pedir el historial entero y buscarla.
@@ -95,21 +95,5 @@ class PagoMercadoPagoController extends Controller
             ->where('codigo', $codigo)
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
-    }
-
-    /** Solo lo que el frontend necesita: nada de ids internos ni del token. */
-    private function comoJson(\App\Models\Pago $pago): array
-    {
-        return [
-            'estado' => $pago->estado,
-            'detalle' => $pago->detalle_estado,
-            'monto' => $pago->monto,
-            'init_point' => $pago->init_point,
-            // La trama del QR presencial. Va al frontend para que la dibuje
-            // quien esté en una computadora: desde el celular no sirve, porque
-            // nadie puede escanear su propia pantalla.
-            'qr_data' => $pago->qr_data,
-            'pagado_en' => $pago->pagado_en,
-        ];
     }
 }

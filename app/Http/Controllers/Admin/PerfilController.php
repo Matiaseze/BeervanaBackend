@@ -59,6 +59,6 @@ class PerfilController extends Controller
         $usuario->email = $datos['email'];
         $usuario->save();
 
-        return back()->with('exito', 'Tus datos quedaron actualizados.');
+        return redirect()->route('perfil.edit')->with('exito', 'Tus datos quedaron actualizados.');
     }
 }

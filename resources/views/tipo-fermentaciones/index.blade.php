@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/catalogo-mobile.css') }}">
         <h2 class="titulo-panel">Listado de Fermentaciones</h2>
         <a href="{{ route('tipo-fermentaciones.create') }}" class="btn btn-detail-custom mb-3">
             <i class="fas fa-plus"></i> Nuevo Tipo de Fermentación
@@ -11,33 +12,34 @@
         @endif
 
         <div class="table-responsive">
-            <table class="table table-striped table-custom align-middle text-center">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Nombre</th>
-                        <th>Levadura</th>
-                        <th>Temperatura</th>
-                        <th>Tiempo</th>
-                        <th>Descripción</th>
-                        <th>Acciones</th>
+            <table role="table" class="catalog-records mobile-records table table-striped table-custom align-middle text-center">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">#</th>
+                        <th scope="col" role="columnheader">Nombre</th>
+                        <th scope="col" role="columnheader">Levadura</th>
+                        <th scope="col" role="columnheader">Temperatura</th>
+                        <th scope="col" role="columnheader">Tiempo</th>
+                        <th scope="col" role="columnheader">Descripción</th>
+                        <th scope="col" role="columnheader">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach ($tiposFermentacion as $tipo)
-                        <tr>
-                            <td>{{ $tipo->id }}</td>
-                            <td style="max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $tipo->nombre }}">{{ $tipo->nombre }}</td>
-                            <td style="max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $tipo->levadura }}">{{ $tipo->levadura }}</td>
-                            <td>{{ $tipo->temperatura }}</td>
-                            <td>{{ $tipo->tiempo }}</td>
-                            <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $tipo->descripcion }}">{{ $tipo->descripcion }}</td>
-                            <td>
+                        <tr role="row">
+                            <td data-label="ID" role="cell">{{ $tipo->id }}</td>
+                            <td data-label="Nombre" role="cell" style="max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $tipo->nombre }}">{{ $tipo->nombre }}</td>
+                            <td data-label="Levadura" role="cell" style="max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $tipo->levadura }}">{{ $tipo->levadura }}</td>
+                            <td data-label="Temperatura" role="cell">{{ $tipo->temperatura }}</td>
+                            <td data-label="Tiempo" role="cell">{{ $tipo->tiempo }}</td>
+                            <td data-label="Descripción" role="cell" style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $tipo->descripcion }}">{{ $tipo->descripcion }}</td>
+                            <td data-label="Acciones" role="cell">
+<div class="catalog-actions">
                                 <a href="{{ route('tipo-fermentaciones.edit', $tipo->id) }}" class="btn btn-sm btn-edit-custom" title="Editar">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 <button type="button" class="btn btn-sm btn-delete-custom" data-bs-toggle="modal"
-                                    data-bs-target="#modalEliminar" data-id="{{ $tipo->id }}"
+                                    data-bs-target="#modalEliminar" data-delete-url="{{ route('tipo-fermentaciones.destroy', $tipo) }}" data-id="{{ $tipo->id }}"
                                     data-nombre="{{ $tipo->nombre }}" title="Eliminar">
                                     <i class="fas fa-trash"></i>
                                 </button>
@@ -45,49 +47,24 @@
                                     data-bs-target="#detalleModal{{ $tipo->id }}" title="Ver Detalle">
                                     <i class="fas fa-info-circle"></i>
                                 </button>
-                            </td>
+                            
+</div>
+</td>
                             <!-- Modal Detalle -->
-                            <div class="modal fade" id="detalleModal{{ $tipo->id }}" tabindex="-1"
-                                aria-labelledby="detalleLabel{{ $tipo->id }}" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered modal-lg">
-                                    <div class="modal-content detalle-modal shadow-lg">
-                                        <div class="modal-header bg-white border-bottom-0">
-                                            <h4 class="modal-title" id="detalleLabel{{ $tipo->id }}">
-                                                <strong>Detalle {{ $tipo->nombre }}</strong>
-                                            </h4>
-                                        </div>
-                                        <div class="modal-body bg-white p-4">
-                                            <div class="flex flex-col md:flex-row gap-6">
-                                                <div class="beer-details">
-                                                    <div class="space-y-3">
-                                                        <p><strong>Nombre:</strong> {{ $tipo->nombre }}</p>
-                                                        <p><strong>Levadura:</strong> {{ $tipo->levadura }}</p>
-                                                        <p><strong>Temperatura:</strong> {{ $tipo->temperatura }}</p>
-                                                        <p><strong>Tiempo:</strong> {{ $tipo->tiempo }}</p>
-                                                        <p><strong>Descripción:</strong> {{ $tipo->descripcion }}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer bg-white border-top-0">
-                                            <button type="button" class="close-button" data-bs-dismiss="modal">
-                                                Cerrar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
+        @foreach ($tiposFermentacion as $tipo)
+            @include('tipo-fermentaciones.partials.modal-detalle', ['tipo' => $tipo])
+        @endforeach
+
 
         <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
-                    <div class="modal-header bg-danger-custom text-white">
+                    <div class="modal-header">
                         <h5 class="modal-title" id="modalEliminarLabel">¿Eliminar tipo de fermentación?</h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
@@ -115,7 +92,7 @@
             const nombre = button.getAttribute('data-nombre');
 
             modalEliminar.querySelector('#nombreFermentacion').textContent = nombre;
-            modalEliminar.querySelector('#formEliminar').action = `/tipo-fermentaciones/${id}`;
+            modalEliminar.querySelector('#formEliminar').action = button.dataset.deleteUrl;
         });
     </script>
 @endsection

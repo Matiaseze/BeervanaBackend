@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Factura;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 /**
@@ -24,12 +25,19 @@ class MisCobrosTotalesController extends Controller
             ? ($request->integer('cobrador') ?: $usuario->id)
             : $usuario->id;
 
-        $desde = $request->date('desde') ?? now()->startOfDay();
-        $hasta = $request->date('hasta') ?? now()->endOfDay();
+        $fechas = $request->validate([
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $zona = 'America/Argentina/Buenos_Aires';
+        $hoy = CarbonImmutable::today($zona);
+        $desde = CarbonImmutable::parse($fechas['desde'] ?? $hoy->toDateString(), $zona)->startOfDay();
+        $hasta = CarbonImmutable::parse($fechas['hasta'] ?? $hoy->toDateString(), $zona)->startOfDay();
 
         $facturas = Factura::with('pedido.items.cerveza', 'user')
             ->where('cobrado_por', $cobradorId)
-            ->whereBetween('created_at', [$desde, $hasta])
+            ->where('created_at', '>=', $desde->utc())
+            ->where('created_at', '<', $hasta->addDay()->utc())
             ->orderByDesc('id')
             ->get();
 

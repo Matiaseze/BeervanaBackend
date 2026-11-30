@@ -81,15 +81,13 @@ class User extends Authenticatable
     /**
      * Adónde mandar a esta persona cuando entra al panel.
      *
-     * Existe para que haya una sola respuesta: la usan el login, el middleware
-     * de admin y el redirect de "ya estás logueado". Cuando cada uno tenía la
-     * suya, un empleado terminaba en /home (que es solo para admins), de ahí lo
-     * rebotaban a /login, y /login lo devolvía a /home: bucle infinito.
+     * La usan el login, el middleware de admin y el redirect de usuarios
+     * autenticados.
      */
     public function paginaInicial(): string
     {
         if ($this->esAdmin()) {
-            return route('home');
+            return route('admin.dashboard');
         }
 
         // El empleado no tiene dashboard: su pantalla de trabajo es el mostrador

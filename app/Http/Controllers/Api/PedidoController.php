@@ -6,10 +6,15 @@ use App\Exceptions\CobroImposible;
 use App\Http\Controllers\Controller;
 use App\Models\Cerveza;
 use App\Models\Factura;
+use App\Models\Pago;
 use App\Models\Pedido;
+use App\Services\CobroMercadoPago;
+use App\Services\MercadoPago;
 use App\Services\RegistrarCobro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class PedidoController extends Controller
 {
@@ -18,6 +23,7 @@ class PedidoController extends Controller
     {
         $pedidos = Pedido::with('items.cerveza', 'factura')
             ->where('user_id', $request->user()->id)
+            ->conMedioElegido()
             ->orderByDesc('id')
             ->get()
             ->map(fn (Pedido $pedido) => $this->conEstadoReal($pedido));
@@ -40,7 +46,7 @@ class PedidoController extends Controller
      */
     private function pedidoDelUsuario(Request $request, string $codigo): Pedido
     {
-        return Pedido::with('items.cerveza', 'factura')
+        return Pedido::with('items.cerveza', 'factura', 'user:id,name,email',)
             ->where('user_id', $request->user()->id)
             ->where('codigo', strtoupper(trim($codigo)))
             ->firstOrFail();
@@ -53,25 +59,40 @@ class PedidoController extends Controller
      * entre en lo disponible (stock menos lo reservado por otros pedidos
      * vigentes) y el pedido pasa a contar como reserva hasta que venza.
      */
-    public function store(Request $request)
+    public function store(Request $request, CobroMercadoPago $cobro, MercadoPago $mp)
     {
         $datos = $request->validate([
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|integer',
             'items.*.cantidad' => 'required|integer|min:1',
+            'items.*.precio_esperado' => 'sometimes|numeric|min:0',
+            'medio_pago' => 'required|in:local,mercadopago',
             'metodo_entrega' => 'sometimes|in:'.implode(',', Pedido::METODOS_ENTREGA),
         ]);
+
+        $esOnline = $datos['medio_pago'] === 'mercadopago';
+        if ($esOnline && ! $mp->estaConfigurado()) {
+            return response()->json(['error' => 'Mercado Pago no está configurado en este entorno.'], 503);
+        }
 
         // El cliente elige el metodo, nunca el monto
         $metodoEntrega = $datos['metodo_entrega'] ?? Pedido::ENTREGA_ENVIO;
         $envio = Pedido::costoEnvioPara($metodoEntrega);
 
         try {
-            $pedido = DB::transaction(function () use ($datos, $request, $metodoEntrega, $envio) {
+            [$pedido, $pago] = DB::transaction(function () use ($datos, $request, $metodoEntrega, $envio, $esOnline, $cobro) {
+                // Bloquear antes de las lecturas de disponibilidad y en el mismo
+                // orden para pedidos que comparten productos.
+                $cervezas = Cerveza::whereKey(array_column($datos['items'], 'id'))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
                 $pedido = Pedido::create([
                     'codigo' => Pedido::generarCodigo(),
                     'user_id' => $request->user()->id,
-                    'estado' => Pedido::PENDIENTE,
+                    'estado' => $esOnline ? Pedido::PENDIENTE : Pedido::CONFIRMADO,
                     'metodo_entrega' => $metodoEntrega,
                     'envio' => $envio,
                     'precio_total' => 0,
@@ -81,10 +102,7 @@ class PedidoController extends Controller
                 $total = 0;
 
                 foreach ($datos['items'] as $item) {
-                    // lockForUpdate serializa a dos usuarios que piden la misma
-                    // cerveza a la vez: sin esto los dos leen el mismo disponible
-                    // y los dos reservan.
-                    $cerveza = Cerveza::whereKey($item['id'])->lockForUpdate()->first();
+                    $cerveza = $cervezas->get((int) $item['id']);
 
                     if (! $cerveza) {
                         abort(422, "La cerveza con id {$item['id']} no existe");
@@ -96,12 +114,18 @@ class PedidoController extends Controller
                         abort(409, "No hay stock suficiente de {$cerveza->nombre}. Disponible: {$disponible}");
                     }
 
-                    $subtotal = $cerveza->precio * $item['cantidad'];
+                    $precioUnitario = $cerveza->precioVigente();
+                    // El monto enviado solo permite detectar cambios; nunca fija el cobro.
+                    if (isset($item['precio_esperado'])
+                        && (int) round($item['precio_esperado'] * 100) !== (int) round($precioUnitario * 100)) {
+                        abort(409, "El precio de {$cerveza->nombre} cambió. Volvé al carrito para revisar el total.");
+                    }
+                    $subtotal = round($precioUnitario * $item['cantidad'], 2);
 
                     $pedido->items()->create([
                         'cerveza_id' => $cerveza->id,
                         'cantidad' => $item['cantidad'],
-                        'precio_unitario' => $cerveza->precio,
+                        'precio_unitario' => $precioUnitario,
                         'subtotal' => $subtotal,
                     ]);
 
@@ -110,7 +134,13 @@ class PedidoController extends Controller
 
                 $pedido->update(['precio_total' => $total + $envio]);
 
-                return $pedido;
+                $pago = $esOnline ? $cobro->iniciar($pedido, null, Pago::ORIGEN_TIENDA) : null;
+
+                if ($pago && ! $pago->init_point && ! $pago->qr_data) {
+                    throw new \RuntimeException('Mercado Pago no devolvió un medio de pago disponible.');
+                }
+
+                return [$pedido, $pago];
             });
         } catch (\Illuminate\Database\QueryException $e) {
             // El unique (pedido_id, cerveza_id) salta si mandan la misma cerveza
@@ -118,11 +148,24 @@ class PedidoController extends Controller
             return response()->json([
                 'error' => 'El pedido tiene la misma cerveza repetida en más de un renglón',
             ], 422);
+        } catch (CobroImposible $e) {
+            return response()->json(['error' => $e->getMessage()], 409);
+        } catch (\Throwable $e) {
+            if (! $esOnline || $e instanceof HttpExceptionInterface) {
+                throw $e;
+            }
+
+            Log::error('MP: no se pudo iniciar el pago del pedido', ['error' => $e->getMessage()]);
+
+            return response()->json([
+                'error' => 'No se pudo conectar con Mercado Pago. Probá de nuevo en un momento.',
+            ], 502);
         }
 
         return response()->json([
             'message' => 'Pedido creado. Tenés '.Pedido::HORAS_VENCIMIENTO.' horas para pagarlo.',
             'pedido' => $pedido->load('items.cerveza'),
+            'pago' => $pago?->datosCheckout(),
         ], 201);
     }
 

@@ -98,7 +98,7 @@ class RegistrarCobro
                 $pedido->update(['estado' => Pedido::PAGADO, 'expira_en' => null]);
             }
 
-            return Factura::create([
+            $factura = Factura::create([
                 'pedido_id' => $pedido->id,
                 'user_id' => $pedido->user_id,   // a nombre de quién es la factura
                 'cobrado_por' => $cobradorId,    // quién la cobró
@@ -106,6 +106,15 @@ class RegistrarCobro
                 'fecha' => now(),
                 'precio_total' => $pedido->precio_total,
             ]);
+
+            DB::table('avisos_de_pago')->insert([
+                'user_id' => $pedido->user_id,
+                'pedido_id' => $pedido->id,
+                'factura_id' => $factura->id,
+                'created_at' => now(),
+            ]);
+
+            return $factura;
         });
     }
 }

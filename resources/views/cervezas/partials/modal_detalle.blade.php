@@ -1,47 +1,39 @@
-<div class="modal fade" id="detalleModal{{ $cerveza->id }}" tabindex="-1" aria-labelledby="detalleLabel{{ $cerveza->id }}" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content detalle-modal shadow-lg">
-      <!-- Encabezado -->
-      <div class="modal-header bg-white border-bottom-0">
-        <h4 class="modal-title text-base text-[#422b0d] tracking-wide" id="detalleLabel{{ $cerveza->id }}">
-          <strong>Detalle {{ $cerveza->nombre }} </strong>
-        </h4>
-      </div>
-
-      <!-- Cuerpo del modal -->
-      <div class="modal-body bg-white p-4">
-        <div class="flex flex-col md:flex-row gap-6">
-          <div class="beer-image-container">
-            @if($cerveza->imagen)
-              <img src="{{ $cerveza->imagen }}"
-                   alt="{{ $cerveza->nombre }}" 
-                   class="beer-image">
-            @else
-              <div class="beer-image-placeholder">
-                Sin imagen
-              </div>
-            @endif
-          </div>
-          <div class="beer-details">
-            <div class="space-y-3">
-              <p><strong>Nombre:</strong> {{ $cerveza->nombre }}</p>
-              <p><strong>Marca:</strong> {{ $cerveza->marca->nombre }}</p>
-              <p><strong>Estilo:</strong> {{ $cerveza->estilo->nombre }}</p>
-              <p><strong>Graduación alcohólica:</strong> {{ $cerveza->graduacion }}%</p>
-              <p><strong>Nivel de amargor:</strong> {{ $cerveza->ibu }}</p>
-              <p><strong>Descripción:</strong> {{ $cerveza->descripcion }}</p>
+<div class="modal fade beer-detail" id="detalleModal{{ $cerveza->id }}" tabindex="-1" aria-labelledby="detalleLabel{{ $cerveza->id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="detalleLabel{{ $cerveza->id }}">Detalle de cerveza</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-          </div>
+            <div class="modal-body">
+                <h3 class="beer-detail-name">{{ $cerveza->nombre }}</h3>
+                <div class="beer-detail-layout">
+                    <div class="beer-detail-image">
+                        @if($cerveza->imagen)
+                            <img src="{{ $cerveza->imagen }}" alt="{{ $cerveza->nombre }}" loading="lazy">
+                        @else
+                            <span>Sin imagen</span>
+                        @endif
+                    </div>
+                    <dl class="beer-detail-data">
+                        <dt>Marca</dt><dd>{{ $cerveza->marca->nombre ?? 'Sin definir' }}</dd>
+                        <dt>Estilo</dt><dd>{{ $cerveza->estilo->nombre ?? 'Sin definir' }}</dd>
+                        <dt>Graduación</dt><dd>{{ $cerveza->graduacion }}%</dd>
+                        <dt>Amargor (IBU)</dt><dd>{{ $cerveza->ibu }}</dd>
+                        <dt>Presentación</dt><dd>{{ $cerveza->tipo_envase }} · {{ $cerveza->capacidad }}</dd>
+                        <dt>Stock</dt><dd>{{ $cerveza->stock }} unidades</dd>
+                        <dt>Precio</dt><dd>$ {{ number_format($cerveza->precio, 2, ',', '.') }}</dd>
+                    </dl>
+                </div>
+                <section class="beer-detail-description">
+                    <h4 class="beer-detail-description-title">Descripción</h4>
+                    <p>{{ $cerveza->descripcion ?: 'Sin descripción.' }}</p>
+                </section>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="close-button" data-bs-dismiss="modal">Cerrar</button>
+                <a href="{{ route('cervezas.edit', $cerveza) }}" class="btn btn-edit-custom">Editar</a>
+            </div>
         </div>
-      </div>
-      <!-- Pie del modal -->
-      <div class="modal-footer bg-white border-top-0">
-        <button type="button"
-            class="close-button"
-            data-bs-dismiss="modal">
-          Cerrar
-        </button>
-      </div>
     </div>
-  </div>
 </div>

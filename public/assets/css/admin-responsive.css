@@ -1,0 +1,169 @@
+/* Reflow del backend: el contenido se adapta; no se oculta el desborde de la página. */
+.beervana-admin .admin-shell { align-items: flex-start; }
+.beervana-admin .admin-main { min-width: 0; max-width: 100%; }
+.beervana-admin #sidebar {
+    position: sticky; top: 0;
+    height: 100vh; height: 100dvh; min-height: 0;
+    align-self: flex-start; overflow: hidden; flex-shrink: 0;
+}
+.beervana-admin #sidebar .admin-brand { min-height: 64px; padding: 18px 20px; flex-shrink: 0; }
+.beervana-admin #sidebar .admin-menu {
+    padding: 8px 12px; flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #675547 transparent;
+}
+.beervana-admin #sidebar .admin-menu .nav-link { min-height: 40px; padding: 8px 12px; }
+.beervana-admin #sidebar .admin-menu hr { margin: 12px 8px; }
+.beervana-admin #sidebar .sidebar-cuenta {
+    padding: 12px; flex: 0 0 auto; margin-top: 0 !important;
+}
+/* En ventanas bajas solo se desplaza el menú; la cuenta permanece visible. */
+@media (min-width: 992px) and (max-height: 540px) {
+    .beervana-admin #sidebar .admin-brand { min-height: 48px; padding-block: 10px; }
+    .beervana-admin #sidebar .sidebar-cuenta { padding-block: 8px; }
+}
+.beervana-admin .admin-content { container: admin-page / inline-size; }
+.beervana-admin .admin-content > .container-fluid { padding: 0 !important; }
+.beervana-admin .admin-content > .container { max-width: 100%; }
+.beervana-admin .admin-content :is(.card,.card-body,.row > *,fieldset) { min-width: 0; }
+.beervana-admin .admin-content :is(p,h1,h2,h3,h4,h5,small,.badge,li,.alert) { overflow-wrap: anywhere; }
+.beervana-admin .admin-content :is(input,select,textarea) { min-width: 0; max-width: 100%; }
+.beervana-admin .admin-content :is(img,svg) { max-width: 100%; }
+.beervana-admin .admin-content .btn { white-space: normal; }
+.beervana-admin .admin-content .btn.text-nowrap { white-space: nowrap; }
+.beervana-admin .table-responsive { max-width: 100%; touch-action: auto; }
+.beervana-admin table.mobile-records { min-width: 0; width: 100%; white-space: normal; }
+.beervana-admin table.mobile-records :is(td,th) { overflow-wrap: anywhere; }
+.beervana-admin .pagination { flex-wrap: wrap; gap: 4px; }
+.beervana-admin .page-link { min-width: 38px; text-align: center; }
+.beervana-admin #qr { max-width: 100%; display: inline-block; }
+.beervana-admin #qr :is(img,canvas) { max-width: 100%; height: auto !important; }
+.beervana-admin .dashboard-ranking strong { float: none; display: inline-block; }
+@media (max-width: 767.98px) {
+    .beervana-admin .admin-content { padding: 20px 14px; }
+    .beervana-admin .admin-topbar { gap: 10px; padding: 10px 14px; }
+    .beervana-admin .titulo-panel { font-size: 1.6rem; }
+    .beervana-admin .admin-content :is(input,select,textarea) { font-size: 16px; }
+    .beervana-admin .admin-content .btn { min-height: 44px; }
+    .beervana-admin .admin-content .row { --bs-gutter-x: 1rem; }
+    .beervana-admin .admin-content .card-body { padding: 16px; }
+    .beervana-admin .admin-content .card-header { flex-wrap: wrap; gap: 8px; }
+    .beervana-admin .admin-content fieldset { padding: 12px !important; }
+    .beervana-admin .pagination .page-link { min-height: 44px; min-width: 40px; }
+    /* Filas de catálogo, pedidos y cobros legibles en formato ficha. */
+    .beervana-admin table.mobile-records,
+    .beervana-admin table.mobile-records tbody { display: block; width: 100%; }
+    .beervana-admin table.mobile-records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .beervana-admin table.mobile-records tbody tr {
+        display: block; margin-bottom: 14px; background: #FFFAF2;
+        border: 1px solid #D9C8B2; border-radius: 9px; padding: 10px 12px;
+    }
+    .beervana-admin table.mobile-records tbody td {
+        display: block; width: 100%; max-width: none !important;
+        padding: 7px 0; border: 0; text-align: left !important;
+        white-space: normal !important; overflow: visible !important;
+        background: transparent; box-shadow: none;
+    }
+    .beervana-admin table.mobile-records td[data-label]::before {
+        content: attr(data-label); display: block; color: #675547;
+        font: 600 12px/1.4 Arial, sans-serif; margin-bottom: 3px;
+    }
+    .beervana-admin table.mobile-records td[data-label="Acciones"] .btn { margin: 3px 4px 0 0; min-width: 44px; }
+    .beervana-admin table.mobile-records tfoot,
+    .beervana-admin table.mobile-records tfoot tr { display: block; }
+    .beervana-admin table.mobile-records tfoot th { display: inline-block; padding: 12px; }
+    .beervana-admin .table-responsive:has(> .mobile-records) { overflow: visible; }
+    .beervana-admin .dashboard-ranking { padding-left: 20px; }
+    .beervana-admin .dashboard-heading h1 { font-size: 30px; }
+    .beervana-admin .metric-card p { font-size: clamp(22px, 5vw, 29px); }
+    .beervana-admin .sales-summary { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .beervana-admin .offcanvas .admin-brand { max-width: calc(100% - 40px); }
+}
+@media (max-width: 359.98px) {
+    .beervana-admin .dashboard-metrics { gap: 8px; }
+    .beervana-admin .dashboard-metrics .metric-card { padding: 12px 8px; }
+    .beervana-admin .dashboard-metrics .metric-card > i { width: 24px; flex-basis: 24px; padding-right: 6px; margin-right: 6px; font-size: 18px; }
+    .beervana-admin .dashboard-metrics .metric-card h2 { font-size: 11px; }
+}
+
+/* Navegación: no encoger tablas y gráficos para conservar un menú de 232 px. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .beervana-admin #sidebar { display: none !important; }
+    .beervana-admin .admin-menu-button { display: inline-flex !important; align-items: center; justify-content: center; }
+}
+/* Componentes comunes que antes imponían su tamaño mínimo. */
+.beervana-admin .admin-content > form:not(.row) { max-width: 960px; }
+.beervana-admin .admin-content .input-group { min-width: 0; }
+.beervana-admin .admin-content .input-group > .form-control { width: 1%; min-width: 0; }
+.beervana-admin .admin-content .form-control,
+.beervana-admin .admin-content .form-select { min-height: 44px; }
+.beervana-admin .admin-content .card-header { overflow-wrap: anywhere; }
+.beervana-admin .dashboard-ranking li { counter-increment: sales-rank; display: flex; gap: 12px; justify-content: space-between; align-items: baseline; }
+.beervana-admin .dashboard-ranking li::before { content: counter(sales-rank) 'º'; color: #8A5427; font-size: 13px; font-weight: 700; }
+.beervana-admin .dashboard-ranking li > span { flex: 1; min-width: 0; }
+.beervana-admin .dashboard-ranking li > strong { flex-shrink: 0; margin-left: 0; }
+.beervana-admin .dashboard-ranking { padding-left: 0; counter-reset: sales-rank; }
+.beervana-admin .dashboard-ranking .dashboard-empty::before { display: none; }
+.beervana-admin .sales-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 16px; }
+@container admin-page (max-width: 1000px) {
+    .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+    .dashboard-chart { height: 300px; }
+    .sales-metrics { gap: 12px; }
+}
+@container admin-page (max-width: 900px) {
+    .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .beervana-admin .admin-content form.row > [class*='col-'] { flex: 1 1 220px; width: auto; }
+    .beervana-admin .admin-content form.row > [class*='col-']:last-child { flex-basis: 100%; }
+}
+@container admin-page (max-width: 650px) {
+    .sales-metrics { grid-template-columns: minmax(0, 1fr); }
+    .sales-chart { height: 260px; }
+    .dashboard-panel { padding: 16px; }
+}
+@container admin-page (max-width: 320px) {
+    .dashboard-metrics { grid-template-columns: minmax(0, 1fr); }
+    .metric-card { min-height: 84px; }
+    .dashboard-chart { height: 250px; }
+}
+/* Recuperación de acceso y demás vistas Bootstrap del layout app. */
+.beervana-auth { margin: 0; min-height: 100vh; background: #F7F1E7; color: #35271F; font-family: Arial, sans-serif; }
+.beervana-auth *, .beervana-auth *::before, .beervana-auth *::after { box-sizing: border-box; }
+.beervana-auth .container { max-width: 100%; }
+.beervana-auth .card { max-width: 640px; margin: 0 auto; }
+.beervana-auth :is(.card,.row > *,input) { min-width: 0; }
+.beervana-auth :is(p,h1,h2,.alert,.btn) { overflow-wrap: anywhere; }
+.beervana-auth .navbar > .container-fluid { flex-wrap: wrap; gap: 12px; }
+.beervana-auth input { max-width: 100%; }
+@media (max-width: 575.98px) {
+    .beervana-auth .container { padding-inline: 12px; }
+    .beervana-auth .card-body { padding: 18px; }
+    .beervana-auth :is(input,select,textarea) { font-size: 16px; }
+    .beervana-auth .btn { min-height: 44px; white-space: normal; }
+}
+
+/* También en tablet y ventanas con poco ancho útil. */
+@container admin-page (max-width: 900px) {
+    /* Filas de catálogo, pedidos y cobros legibles en formato ficha. */
+    .beervana-admin table.mobile-records,
+    .beervana-admin table.mobile-records tbody { display: block; width: 100%; }
+    .beervana-admin table.mobile-records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .beervana-admin table.mobile-records tbody tr {
+        display: block; margin-bottom: 14px; background: #FFFAF2;
+        border: 1px solid #D9C8B2; border-radius: 9px; padding: 10px 12px;
+    }
+    .beervana-admin table.mobile-records tbody td {
+        display: block; width: 100%; max-width: none !important;
+        padding: 7px 0; border: 0; text-align: left !important;
+        white-space: normal !important; overflow: visible !important;
+        background: transparent; box-shadow: none;
+    }
+    .beervana-admin table.mobile-records td[data-label]::before {
+        content: attr(data-label); display: block; color: #675547;
+        font: 600 12px/1.4 Arial, sans-serif; margin-bottom: 3px;
+    }
+    .beervana-admin table.mobile-records td[data-label="Acciones"] .btn { margin: 3px 4px 0 0; min-width: 44px; }
+    .beervana-admin table.mobile-records tfoot,
+    .beervana-admin table.mobile-records tfoot tr { display: block; }
+    .beervana-admin table.mobile-records tfoot th { display: inline-block; padding: 12px; }
+    .beervana-admin .table-responsive:has(> .mobile-records) { overflow: visible; }
+}

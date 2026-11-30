@@ -1,0 +1,212 @@
+.cash-page {
+    --cash-ink: #35271f;
+    --cash-muted: #675547;
+    --cash-border: #d9c8b2;
+    --cash-surface: #fffdf8;
+    --cash-cream: #f3eadc;
+    display: grid;
+    gap: 18px;
+    color: var(--cash-ink);
+    font-family: Arial, sans-serif;
+}
+
+.cash-page-heading .titulo-panel { margin: 0; }
+
+.cash-page-heading p,
+.cash-section-note,
+.cash-empty {
+    margin: 6px 0 0;
+    color: var(--cash-muted);
+}
+
+.cash-section-note { font-size: 14px; }
+
+.cash-panel {
+    min-width: 0;
+    padding: 18px;
+    background: var(--cash-surface);
+    border: 1px solid var(--cash-border);
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgb(53 39 31 / 6%);
+}
+
+.cash-panel h2 {
+    margin: 0;
+    font: 700 clamp(19px, 2vw, 24px)/1.25 Arial, sans-serif;
+}
+
+.cash-summary,
+.cash-order {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.cash-order { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+
+.cash-amount {
+    display: block;
+    margin: 4px 0 0;
+    font-size: clamp(24px, 4vw, 36px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.cash-filter,
+.cash-search {
+    display: grid;
+    gap: 12px;
+}
+
+.cash-filter {
+    grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr));
+    align-items: end;
+}
+
+.cash-search {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.cash-search label { margin: 0; }
+
+.cash-page .form-label { font-weight: 700; }
+
+.cash-page :is(.form-control, .form-select) {
+    min-height: 44px;
+    border-color: var(--cash-border);
+}
+
+.cash-page .btn.cash-primary,
+.cash-page .btn.cash-secondary {
+    --bs-btn-color: #4a2d19;
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: #795336;
+    --bs-btn-hover-color: #35271f;
+    --bs-btn-hover-bg: #f3eadc;
+    --bs-btn-hover-border-color: #795336;
+    --bs-btn-active-color: #35271f;
+    --bs-btn-active-bg: #ead8bc;
+    --bs-btn-active-border-color: #795336;
+    --bs-btn-focus-shadow-rgb: 121, 83, 54;
+    font-weight: 700;
+}
+
+.cash-page .btn.cash-primary {
+    --bs-btn-color: #35271f;
+    --bs-btn-bg: #eab055;
+    --bs-btn-border-color: #eab055;
+    --bs-btn-hover-bg: #e0a143;
+    --bs-btn-hover-border-color: #e0a143;
+    --bs-btn-active-bg: #d99735;
+    --bs-btn-active-border-color: #d99735;
+}
+
+.cash-page .btn:not(.btn-sm) { min-height: 44px; }
+
+.cash-section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.cash-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #f9d79b;
+    color: #4a2d19;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cash-badge-muted { background: var(--cash-cream); }
+
+.cash-identity {
+    margin: 14px 0 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--cash-cream);
+    overflow-wrap: anywhere;
+}
+
+.cash-identity small,
+.cash-payment-total small { color: var(--cash-muted); }
+
+.cash-payment { background: #fbf4e8; }
+
+.cash-payment-total {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--cash-border);
+}
+
+.cash-payment-total small {
+    display: block;
+    margin-top: 8px;
+}
+
+.beervana-admin .cash-page table.cash-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--cash-ink);
+    --bs-table-border-color: var(--cash-border);
+    margin: 12px 0 0;
+    font-size: 14px;
+}
+
+.cash-table :is(thead, tfoot) {
+    --bs-table-bg: var(--cash-cream);
+    --bs-table-color: var(--cash-ink);
+}
+
+.cash-table :is(th, td) { padding: 10px; }
+.cash-table tfoot { font-weight: 700; }
+
+@container admin-page (width > 900px) {
+    .cash-page .cash-table td:is([data-label="Factura"], [data-label="Fecha y hora"], [data-label="Importe"], [data-label="Total"], [data-label="Precio unitario"], [data-label="Subtotal"]),
+    .cash-page .cash-table td[data-label="Acciones"] > .btn {
+        white-space: nowrap;
+    }
+}
+
+@container admin-page (max-width: 900px) {
+    .cash-order { grid-template-columns: minmax(0, 1fr); }
+
+    .beervana-admin .cash-page table.cash-table tfoot tr {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .beervana-admin .cash-page table.cash-table tbody td[data-label="Acciones"] {
+        text-align: center !important;
+    }
+
+    .beervana-admin .cash-page table.cash-table tbody td[data-label="Acciones"]::before {
+        display: none;
+    }
+
+    .beervana-admin .cash-page table.cash-table tbody td[data-label="Acciones"] .btn {
+        min-height: 44px;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+    }
+}
+
+@container admin-page (max-width: 540px) {
+    .cash-panel { padding: 14px; }
+
+    .cash-search {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .cash-search label { grid-column: 1 / -1; }
+}
+
+@container admin-page (max-width: 340px) {
+    .cash-summary { grid-template-columns: minmax(0, 1fr); }
+}

@@ -16,7 +16,7 @@
     $abierto = old('modal_abierto') === $marca;
 @endphp
 
-<div class="modal fade @if ($abierto) was-validated @endif" id="{{ $id }}" tabindex="-1"
+<div class="modal fade users-modal @if ($abierto) was-validated @endif" id="{{ $id }}" tabindex="-1"
      aria-labelledby="{{ $id }}-titulo" aria-hidden="true" data-abrir="{{ $abierto ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST"

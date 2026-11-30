@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/catalogo-mobile.css') }}">
         <h2 class="titulo-panel">Estilos</h2>
         <a href="{{ route('estilos.create') }}" class="btn btn-detail-custom mb-3">
             <i class="fas fa-plus"></i> Nuevo Estilo
@@ -32,36 +33,37 @@
             </div>
         </form>
         <div class="table-responsive">
-            <table class="table table-striped table-custom align-middle text-center">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Nombre</th>
-                        <th>Tipo Fermentación</th>
-                        <th>Descripción</th>
-                        <th>Acciones</th>
+            <table role="table" class="catalog-records mobile-records table table-striped table-custom align-middle text-center">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">#</th>
+                        <th scope="col" role="columnheader">Nombre</th>
+                        <th scope="col" role="columnheader">Tipo Fermentación</th>
+                        <th scope="col" role="columnheader">Descripción</th>
+                        <th scope="col" role="columnheader">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach ($estilos as $estilo)
-                        <tr>
-                            <td>{{ $estilo->id }}</td>
-                            <td style="max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $estilo->nombre }}">
+                        <tr role="row">
+                            <td data-label="ID" role="cell">{{ $estilo->id }}</td>
+                            <td data-label="Nombre" role="cell" style="max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $estilo->nombre }}">
                                 {{ $estilo->nombre }}
                             </td>
-                            <td style="max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $estilo->tipoFermentacion->nombre ?? '' }}">
+                            <td data-label="Fermentación" role="cell" style="max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $estilo->tipoFermentacion->nombre ?? '' }}">
                                 {{ $estilo->tipoFermentacion->nombre ?? '' }}
                             </td>
-                            <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $estilo->descripcion }}">
+                            <td data-label="Descripción" role="cell" style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $estilo->descripcion }}">
                                 {{ $estilo->descripcion }}
                             </td>
-                            <td>
+                            <td data-label="Acciones" role="cell">
+<div class="catalog-actions">
                                 <a href="{{ route('estilos.edit', $estilo->id) }}" class="btn btn-sm btn-edit-custom" title="Editar">
                                     <i class="fas fa-edit"></i>
                                 </a>
 
                                 <button type="button" class="btn btn-sm btn-delete-custom" data-bs-toggle="modal"
-                                    data-bs-target="#modalEliminar" data-id="{{ $estilo->id }}"
+                                    data-bs-target="#modalEliminar" data-delete-url="{{ route('estilos.destroy', $estilo) }}" data-id="{{ $estilo->id }}"
                                     data-nombre="{{ $estilo->nombre }}" title="Eliminar">
                                     <i class="fas fa-trash"></i>
                                 </button>
@@ -69,41 +71,19 @@
                                     data-bs-target="#detalleModal{{ $estilo->id }}" title="Ver Detalle">
                                     <i class="fas fa-info-circle"></i>
                                 </button>
-                            </td>
                             
-                            <div class="modal fade" id="detalleModal{{ $estilo->id }}" tabindex="-1"
-                                aria-labelledby="detalleLabel{{ $estilo->id }}" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered modal-lg">
-                                    <div class="modal-content detalle-modal shadow-lg">
-                                        <div class="modal-header bg-white border-bottom-0">
-                                            <h4 class="modal-title" id="detalleLabel{{ $estilo->id }}">
-                                                <strong>Detalle del Estilo</strong>
-                                            </h4>
-                                        </div>
-                                        <div class="modal-body bg-white p-4">
-                                            <div class="flex flex-col md:flex-row gap-6">
-                                                <div class="beer-details">
-                                                    <div class="space-y-3">
-                                                        <p><strong>Nombre:</strong> {{ $estilo->nombre }}</p>
-                                                        <p><strong>Tipo de Fermentación:</strong> {{ $estilo->tipoFermentacion->nombre ?? 'Sin definir' }}</p>
-                                                        <p><strong>Descripción:</strong> {{ $estilo->descripcion }}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer bg-white border-top-0">
-                                            <button type="button" class="close-button" data-bs-dismiss="modal">
-                                                Cerrar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+</div>
+</td>
+                            
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
+        @foreach ($estilos as $estilo)
+            @include('estilos.partials.modal-detalle', ['estilo' => $estilo])
+        @endforeach
+
 
         <div class="d-flex justify-content-center my-3">
             {{ $estilos->links() }}
@@ -113,7 +93,7 @@
     <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header bg-danger-custom text-white">
+                <div class="modal-header">
                     <h5 class="modal-title" id="modalEliminarLabel">¿Eliminar estilo?</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
@@ -140,7 +120,7 @@
             const nombre = button.getAttribute('data-nombre');
 
             modalEliminar.querySelector('#nombreEstilo').textContent = nombre;
-            modalEliminar.querySelector('#formEliminar').action = `/estilos/${id}`;
+            modalEliminar.querySelector('#formEliminar').action = button.dataset.deleteUrl;
         });
     </script>
 @endsection
