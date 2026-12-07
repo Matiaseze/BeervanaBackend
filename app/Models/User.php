@@ -32,10 +32,9 @@ class User extends Authenticatable
         'password',
         'rol',
         'super_admin',
-        // bloqueado_en NO va acá a propósito: se escribe con forceFill desde
-        // bloquear()/desbloquear(), que son las dos únicas puertas. Fuera del
-        // fillable, ningún update() masivo puede desbloquear a alguien por
-        // arrastrar un campo de más en el request.
+        'google_id',
+        // bloqueado_en queda afuera a propósito: se escribe con forceFill desde
+        // bloquear() y desbloquear().
     ];
 
     // ── Relaciones ───────────────────────────────────────────────────────────

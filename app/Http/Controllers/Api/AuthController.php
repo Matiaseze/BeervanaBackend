@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\GoogleIdToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-use App\Models\User;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -19,7 +21,7 @@ class AuthController extends Controller
             'password' => 'required|confirmed|min:6',
         ]);
 
-        $user = User::create([
+        User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
@@ -30,7 +32,6 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        Log::info($request);
         $request->validate([
             'email' => 'required|email',
             'password' => 'required',
@@ -38,28 +39,43 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        // Sin contraseña la cuenta es solo de Google: Hash::check no acepta null.
+        if (! $user || ! $user->password || ! Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['Las credenciales no son válidas.'],
             ]);
         }
 
-        // El motivo se dice explícitamente en vez de devolver "credenciales
-        // inválidas": la persona escribió bien la contraseña y merece saber por
-        // qué no entra, si no reintenta para siempre.
-        if ($user->estaBloqueado()) {
+        $this->verificarQuePuedeEntrar($user);
+
+        return $this->sesion($user);
+    }
+
+    public function google(Request $request, GoogleIdToken $google)
+    {
+        $request->validate(['credential' => 'required|string']);
+
+        if (! $google->configurado()) {
+            return response()->json([
+                'message' => 'El ingreso con Google no está configurado en este entorno.',
+            ], 503);
+        }
+
+        try {
+            $datos = $google->verificar($request->credential);
+        } catch (Throwable $e) {
+            Log::warning('Google: token rechazado. '.$e->getMessage());
+
             throw ValidationException::withMessages([
-                'email' => ['Tu cuenta está bloqueada. Contactate con la tienda.'],
+                'credential' => ['No pudimos validar tu cuenta de Google. Volvé a intentar.'],
             ]);
         }
 
-        $token = $user->createToken('token')->plainTextToken;
+        $user = $this->buscarOCrear($datos);
 
-        Log::info($token);
-        return response()->json([
-            'user' => $user,
-            'token' => $token,
-        ]);
+        $this->verificarQuePuedeEntrar($user);
+
+        return $this->sesion($user);
     }
 
     public function logout(Request $request)
@@ -67,5 +83,55 @@ class AuthController extends Controller
         $request->user()->tokens()->delete();
 
         return response()->json(['message' => 'Sesión cerrada']);
+    }
+
+    private function buscarOCrear(array $datos): User
+    {
+        $user = User::where('google_id', $datos['sub'])->first();
+
+        if ($user) {
+            return $user;
+        }
+
+        $existente = User::where('email', $datos['email'])->first();
+
+        if ($existente) {
+            // Sin email verificado, vincular sería regalar la cuenta a cualquiera
+            // que registre ese mismo email en otro proveedor.
+            if (! $datos['email_verificado']) {
+                throw ValidationException::withMessages([
+                    'credential' => ['Ya existe una cuenta con ese email. Ingresá con tu contraseña.'],
+                ]);
+            }
+
+            $existente->forceFill(['google_id' => $datos['sub']])->save();
+
+            return $existente;
+        }
+
+        return User::create([
+            'name' => $datos['nombre'],
+            'email' => $datos['email'],
+            'google_id' => $datos['sub'],
+            'password' => null,
+            'rol' => User::ROL_CLIENTE,
+        ]);
+    }
+
+    private function verificarQuePuedeEntrar(User $user): void
+    {
+        if ($user->estaBloqueado()) {
+            throw ValidationException::withMessages([
+                'email' => ['Tu cuenta está bloqueada. Contactate con la tienda.'],
+            ]);
+        }
+    }
+
+    private function sesion(User $user)
+    {
+        return response()->json([
+            'user' => $user,
+            'token' => $user->createToken('token')->plainTextToken,
+        ]);
     }
 }

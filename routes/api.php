@@ -23,6 +23,7 @@ Route::post('/webhooks/mercadopago', WebhookMercadoPagoController::class);
 // Auth
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/auth/google', [AuthController::class, 'google']);
 
 //para filtros
 Route::get('/marcas', [MarcaController::class, 'index']);

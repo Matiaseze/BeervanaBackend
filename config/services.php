@@ -50,4 +50,8 @@ return [
         'caja' => env('MERCADOPAGO_CAJA'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
 ];
