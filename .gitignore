@@ -6,9 +6,6 @@
 /storage/*.key
 /storage/pail
 /vendor
-.env
-.env.backup
-.env.production
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
@@ -22,5 +19,9 @@ yarn-error.log
 /.vscode
 /.zed
 .qodo
-.env.bak.*
-.env.mp.bak
+
+# Ningún .env va al repo, en ninguna variante (.env.vercel, .env.production,
+# backups). La única excepción es la plantilla sin secretos.
+.env
+.env.*
+!.env.example

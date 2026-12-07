@@ -1,0 +1,22 @@
+# Lo que NO se sube a Vercel.
+#
+# Existe sobre todo por los .env: sin este archivo, un deploy hecho con el CLI
+# desde la máquina puede subir el .env de desarrollo, y la app en el servidor
+# queda leyendo configuración local (DB_HOST=db) o con credenciales que no
+# corresponden. Las variables de cada entorno van en Settings del proyecto.
+.env
+.env.*
+!.env.example
+
+# Vercel corre composer install en el build
+vendor
+node_modules
+
+# Nada de esto cumple una función en el servidor
+tests
+phpunit.xml
+storage/logs
+docker
+docker-compose.yml
+*.md
+!README.md
