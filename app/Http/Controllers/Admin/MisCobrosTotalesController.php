@@ -8,12 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
-/**
- * Cobros registrados por quien está usando el sistema.
- *
- * Un empleado ve solo los suyos: es su arqueo de caja. Un admin puede ver los
- * de cualquiera pasando ?cobrador=, porque necesita el control del negocio.
- */
+/** Cobros registrados por quien está usando el sistema. */
 class MisCobrosTotalesController extends Controller
 {
     public function index(Request $request)

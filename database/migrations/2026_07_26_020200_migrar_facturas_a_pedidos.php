@@ -5,19 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Reacomoda los datos que ya existen al modelo nuevo.
- *
- * Cada factura vieja se convierte en un Pedido:
- *   - pagada = true  -> Pedido 'pagado'   + se conserva la Factura, apuntando a él
- *   - pagada = false -> Pedido 'vencido'  + se BORRA la factura
- *
- * Ese segundo caso es el punto de todo el cambio: nunca fueron facturas, eran
- * pedidos abandonados. Se conservan como pedidos vencidos para no perder el
- * historial, pero dejan de figurar como comprobantes de venta.
- *
- * Los renglones de detalle_factura pasan a pedido_items y la tabla se elimina.
- */
+/** Reacomoda los datos que ya existen al modelo nuevo. */
 return new class extends Migration
 {
     public function up(): void

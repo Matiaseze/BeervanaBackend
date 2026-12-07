@@ -5,14 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Quién registró el cobro.
- *
- * La factura ya guardaba al cliente, pero no a quien atendió. Sin eso no hay
- * forma de que un cajero vea sus propios cobros ni de hacer un arqueo de caja
- * por turno.
- *
- * nullOnDelete: si se borra el empleado, la factura no se va con él. El
- * comprobante de una venta tiene que sobrevivir a la baja de un usuario.
+ * Quién registró el cobro. La factura ya guardaba al cliente, pero no a quien
+ * atendió.
  */
 return new class extends Migration
 {

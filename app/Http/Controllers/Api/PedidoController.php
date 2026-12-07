@@ -53,11 +53,10 @@ class PedidoController extends Controller
     }
 
     /**
-     * Crea el pedido y reserva el stock.
-     *
-     * La reserva no toca cervezas.stock: se comprueba que la cantidad pedida
-     * entre en lo disponible (stock menos lo reservado por otros pedidos
-     * vigentes) y el pedido pasa a contar como reserva hasta que venza.
+     * Crea el pedido y reserva el stock. La reserva no toca cervezas.stock: se
+     * comprueba que la cantidad pedida entre en lo disponible (stock menos lo
+     * reservado por otros pedidos vigentes) y el pedido pasa a contar como
+     * reserva hasta que venza.
      */
     public function store(Request $request, CobroMercadoPago $cobro, MercadoPago $mp)
     {

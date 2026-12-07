@@ -77,17 +77,7 @@ class Cerveza extends Model
         return $this->belongsTo(Estilo::class);
     }
 
-    /**
-     * Agrega `reservado` y `disponible` a la consulta.
-     *
-     *   stock      -> unidades físicas; solo baja cuando un pedido se paga
-     *   reservado  -> comprometidas por pedidos pendientes SIN vencer
-     *   disponible -> lo que se puede pedir ahora = stock - reservado
-     *
-     * La condición de vencimiento va en la subconsulta a propósito: un pedido
-     * pendiente que ya venció deja de descontar solo, sin que tenga que correr
-     * ninguna tarea programada. En Vercel no hay dónde correr una.
-     */
+    /** Agrega `reservado` y `disponible` a la consulta. */
     public function scopeConDisponibilidad(Builder $query): Builder
     {
         return $query

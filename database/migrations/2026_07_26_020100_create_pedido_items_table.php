@@ -4,16 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Renglones del pedido, con el precio congelado al momento de pedir.
- *
- * Reemplazan a detalle_factura: como el pedido es inmutable una vez creado, la
- * factura puede apuntar a él en vez de duplicar los renglones. Una sola tabla
- * de ítems, sin dos copias que se puedan desincronizar.
- *
- * restrictOnDelete en cerveza_id a propósito: con cascade, borrar una cerveza
- * del panel admin se llevaba puestos los renglones de compras históricas.
- */
+/** Renglones del pedido, con el precio congelado al momento de pedir. */
 return new class extends Migration
 {
     public function up(): void

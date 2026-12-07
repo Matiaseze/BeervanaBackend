@@ -6,13 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * El pedido es la intención de compra; la factura es el comprobante de una
- * venta consumada. Antes estaban colapsados en `facturas`, y eso dejaba
- * "facturas" con pagada=false que documentaban ventas que nunca ocurrieron.
- *
- * Un pedido pendiente reserva stock hasta `expira_en`. Vencido ese momento la
- * reserva deja de contar sola, sin que haga falta que corra ningún proceso:
- * la disponibilidad se calcula mirando pedidos pendientes NO vencidos. Es a
- * propósito, porque en Vercel no hay dónde correr un scheduler.
+ * venta consumada.
  */
 return new class extends Migration
 {

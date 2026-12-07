@@ -6,13 +6,7 @@ use App\Services\MercadoPago;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
-/**
- * Verifica que las credenciales de Mercado Pago sirvan, sin tocar la base.
- *
- * Existe porque la pregunta "¿mi token anda?" no se contesta leyendo
- * documentación: se contesta pidiéndole algo a MP y viendo qué responde. Crea
- * una preferencia de juguete y la reporta. No genera ningún pedido ni cobro.
- */
+/** Verifica que las credenciales de Mercado Pago sirvan, sin tocar la base. */
 class ProbarMercadoPago extends Command
 {
     protected $signature = 'mp:probar';
@@ -50,8 +44,7 @@ class ProbarMercadoPago extends Command
 
         // De quién es la cuenta importa más que el prefijo del token: una
         // cuenta de prueba usa credenciales con formato de producción, y aun
-        // así no mueve un peso. Mirar solo el prefijo diría "PRODUCCIÓN" y
-        // asustaría al pedo.
+        // así no mueve un peso.
         $this->line('  <options=bold>La cuenta detrás del token</>');
 
         $quien = Http::withToken($token)->acceptJson()->timeout(15)

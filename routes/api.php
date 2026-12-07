@@ -17,9 +17,7 @@ use App\Http\Controllers\WebhookMercadoPagoController;
 
 
 
-// Mercado Pago avisa por acá el resultado de un pago. Va sin auth porque quien
-// llama es MP, no una persona. El controlador nunca le cree al estado que trae
-// el aviso: toma el id y le pregunta a MP.
+// Va sin auth porque quien llama es Mercado Pago, no una persona.
 Route::post('/webhooks/mercadopago', WebhookMercadoPagoController::class);
 
 // Auth

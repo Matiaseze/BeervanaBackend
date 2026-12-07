@@ -5,23 +5,7 @@ namespace App\Services;
 use App\Models\Pago;
 use App\Models\Pedido;
 
-/**
- * Mercado Pago de mentira, para desarrollar y demostrar sin credenciales.
- *
- * Reemplaza a MercadoPago cuando MERCADOPAGO_MODO=simulado. No llama a nadie:
- * devuelve lo mismo que devolvería la API de MP, con la forma exacta que espera
- * el resto del sistema.
- *
- * El punto es que NADA más cambia. Los controladores, el webhook, la pantalla
- * del mostrador y el frontend son los mismos: el único que sabe que esto es una
- * simulación es este archivo. Así el modo real y el simulado recorren el mismo
- * camino, y probar en simulado sirve para confiar en el real.
- *
- * En vez del checkout de MP, el link lleva a una pantalla propia donde se elige
- * si el pago sale aprobado o rechazado. Esa decisión se guarda en el payment_id
- * del intento, que es de donde la leen los dos caminos por los que el sistema
- * se entera de un pago: la consulta periódica y el webhook.
- */
+/** Mercado Pago de mentira, para desarrollar y demostrar sin credenciales. */
 class MercadoPagoSimulado extends MercadoPago
 {
     /** Prefijos que codifican el desenlace en el propio id del pago. */
@@ -81,14 +65,7 @@ class MercadoPagoSimulado extends MercadoPago
         return $this->comoRespuestaDeMp($pago->payment_id, $codigoPedido);
     }
 
-    /**
-     * Registra la decisión tomada en la pantalla del checkout falso.
-     *
-     * Escribe el desenlace en el payment_id en vez de tocar el estado del Pago
-     * directamente: así el flujo sigue siendo "MP sabe algo, nosotros se lo
-     * preguntamos", igual que en el modo real. Si acá se marcara el pago como
-     * aprobado a mano, el modo simulado dejaría de probar el camino de verdad.
-     */
+    /** Registra la decisión tomada en la pantalla del checkout falso. */
     public function resolver(Pago $pago, bool $aprobado): string
     {
         $paymentId = ($aprobado ? self::APROBADO : self::RECHAZADO).'-'.$pago->id;

@@ -6,16 +6,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Crea las cuentas de prueba de Mercado Pago.
- *
- * Hacen falta dos, y el motivo no es obvio: MP exige que el vendedor y el
- * comprador sean del MISMO tipo. Con una cuenta real como vendedora, cualquier
- * pago de prueba se rechaza —con "una de las partes es de prueba" si el
- * comprador está logueado, o con "no pudimos procesar tu pago" si paga como
- * invitado con tarjeta de prueba—. Las dos cosas son el mismo problema.
- *
- * Ojo: las cuentas de prueba NO se pueden borrar y hay un tope de 15 por
- * cuenta, así que conviene no correr esto de más.
+ * Crea las cuentas de prueba de Mercado Pago. Hacen falta dos, y el motivo no
+ * es obvio: MP exige que el vendedor y el comprador sean del MISMO tipo.
  */
 class CrearUsuariosPruebaMercadoPago extends Command
 {

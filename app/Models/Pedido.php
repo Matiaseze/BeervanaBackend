@@ -22,12 +22,7 @@ class Pedido extends Model
         self::PENDIENTE, self::CONFIRMADO, self::PAGADO, self::CANCELADO, self::VENCIDO,
     ];
 
-    /**
-     * Estados que reservan stock y se pueden cobrar.
-     *
-     * Los dos ocupan unidades; la diferencia es informativa para el mostrador:
-     * un pedido confirmado significa que alguien avisó que viene a pagarlo.
-     */
+    /** Estados que reservan stock y se pueden cobrar. */
     public const ESTADOS_ACTIVOS = [self::PENDIENTE, self::CONFIRMADO];
 
     /** Cuánto vale la reserva de un pedido sin pagar. */
@@ -38,10 +33,8 @@ class Pedido extends Model
     public const METODOS_ENTREGA = [self::ENTREGA_ENVIO, self::ENTREGA_RETIRO];
 
     /**
-     * Costo del envío a domicilio.
-     *
-     * Única fuente de verdad: el frontend lo consulta por GET /my_api/costo-envio
-     * en vez de tener su propia copia.
+     * Costo del envío a domicilio. Única fuente de verdad: el frontend lo
+     * consulta por GET /my_api/costo-envio en vez de tener su propia copia.
      */
     public const COSTO_ENVIO = 200.00;
 
@@ -90,8 +83,7 @@ class Pedido extends Model
 
     /**
      * Código único que el cliente lleva impreso y el cajero usa para encontrar
-     * el pedido. Reintenta ante una colisión, que igual es improbable:
-     * 31^6 ≈ 887 millones de combinaciones.
+     * el pedido.
      */
     public static function generarCodigo(): string
     {
@@ -114,10 +106,6 @@ class Pedido extends Model
 
     /**
      * Pedidos que están reservando stock ahora mismo: pendientes y sin vencer.
-     *
-     * Un pedido pendiente cuya fecha ya pasó no entra, aunque siga marcado como
-     * 'pendiente' en la base. Por eso la disponibilidad es correcta aunque nunca
-     * corra el comando de limpieza.
      */
     public function scopeReservando(Builder $query): Builder
     {

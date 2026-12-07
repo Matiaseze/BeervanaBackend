@@ -5,12 +5,7 @@ namespace App\Console\Commands;
 use App\Services\MercadoPago;
 use Illuminate\Console\Command;
 
-/**
- * Crea la sucursal y la caja que necesita el cobro con QR presencial.
- *
- * Se corre una sola vez por cuenta. El QR con monto no cuelga de la nada: MP lo
- * asocia a una caja (POS) de una sucursal, igual que en un local de verdad.
- */
+/** Crea la sucursal y la caja que necesita el cobro con QR presencial. */
 class CrearCajaMercadoPago extends Command
 {
     protected $signature = 'mp:caja

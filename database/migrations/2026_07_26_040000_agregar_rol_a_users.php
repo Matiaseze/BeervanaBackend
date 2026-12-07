@@ -6,15 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Reemplaza el booleano is_admin por un rol.
- *
- * Con un booleano solo hay dos mundos: cliente o dueño de todo. El cobro en el
- * mostrador lo hace quien atiende, que no tiene por qué poder editar el
- * catálogo ni ver la facturación del negocio. Con un rol eso se separa:
- *
- *   cliente   compra
- *   empleado  cobra en el mostrador
- *   admin     todo lo anterior + el panel de administración
+ * Reemplaza el booleano is_admin por un rol. Con un booleano solo hay dos
+ * mundos: cliente o dueño de todo.
  */
 return new class extends Migration
 {
