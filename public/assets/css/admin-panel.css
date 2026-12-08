@@ -1,0 +1,189 @@
+/* Panel Beervana*/
+body.beervana-admin { background: #F7F1E7; color: #35271F; font-family: Arial, sans-serif; overflow-x: visible; }
+body.beervana-admin::before { display: none; }
+.beervana-admin .admin-shell { display: flex; min-height: 100vh; }
+.beervana-admin .admin-main { flex: 1; min-width: 0; }
+.beervana-admin .admin-sidebar { width: 232px; flex: 0 0 232px; background: #212529; color: #F7F1E7; }
+.beervana-admin #sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; }
+.beervana-admin .admin-brand { display: flex; align-items: center; min-height: 78px; padding: 20px; }
+.beervana-admin .admin-brand img { display: block; width: 100%; max-width: 190px; height: auto; max-height: 42px; object-fit: contain; }
+.beervana-admin .admin-menu { padding: 12px; }
+.beervana-admin .admin-menu .nav-link { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 10px 12px; margin-bottom: 4px; border-radius: 7px; color: #F7F1E7; font-size: 15px; text-decoration: none; }
+.beervana-admin .admin-menu .nav-link i { width: 20px; flex: 0 0 20px; text-align: center; }
+.beervana-admin .admin-menu .nav-link:hover { background: #342820; color: #fff9ec; }
+.beervana-admin .admin-menu .nav-link.active { background: #F0AD32; color: #342820; font-weight: 650; }
+.beervana-admin .admin-menu hr { border-color: #c4a36b; opacity: .4; margin: 16px 8px; }
+.beervana-admin .sidebar-cuenta { margin-top: auto; border-color: #665039; padding: 16px 12px; }
+.beervana-admin .sidebar-cuenta-usuario { color: #F7F1E7; }
+.beervana-admin .sidebar-cuenta-usuario:hover { background: #342820; color: #fff; }
+.beervana-admin .sidebar-cuenta-rol { color: #D9C8B2; }
+.beervana-admin .sidebar-cuenta .btn { background: transparent; color: #F7F1E7; border-color: #76634c; padding: 9px 10px; text-align: left; }
+.beervana-admin .sidebar-cuenta .btn:hover { background: #342820; }
+.beervana-admin .admin-topbar { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 14px 26px; border-bottom: 1px solid #D9C8B2; background: #FFFAF2; color: #35271F; }
+.beervana-admin .admin-breadcrumb { font-size: 14px; font-weight: 600; min-width: 0; }
+.beervana-admin .admin-breadcrumb span span { color: #b3a18a; padding: 0 8px; }
+.beervana-admin .admin-topbar-label { margin-left: auto; font-size: 13px; color: #675547; }
+.beervana-admin .admin-menu-button { background: #f1e5d1; color: #35271F; min-width: 44px; min-height: 44px; }
+.beervana-admin .admin-content { padding: 28px; min-width: 0; }
+.beervana-admin .card { max-width: none; margin: 0; }
+.beervana-admin .card-body { display: block; height: auto; }
+.beervana-admin .table-responsive { touch-action: auto; }
+.beervana-admin .table-responsive table { min-width: 0; }
+.beervana-admin .offcanvas.admin-sidebar { width: min(290px, 88vw); }
+.beervana-admin .offcanvas-header { padding: 8px 16px; border-bottom: 1px solid #665039; }
+.beervana-admin .offcanvas-header .admin-brand { padding: 12px 0; min-height: 52px; }
+.beervana-admin .offcanvas-body { padding: 0; }
+.beervana-admin a:focus-visible, .beervana-admin button:focus-visible { outline: 3px solid #d6ad53; outline-offset: 2px; }
+.dashboard-heading { margin-bottom: 24px; }
+.dashboard-heading h1 { font: 700 36px/1.2 Georgia, serif; margin: 0 0 6px; }
+.dashboard-heading p { margin: 0; color: #675547; }
+.dashboard-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.metric-card, .dashboard-panel { background: #FFFAF2; border: 1px solid #D9C8B2; border-radius: 11px; box-shadow: 0 2px 3px rgb(66 43 13 / 8%); }
+.metric-card { display: flex; align-items: center; gap: 14px; padding: 20px 16px; min-width: 0; }
+.metric-card > i { color: #8A5427; font-size: 28px; flex-shrink: 0; }
+.metric-card h2 { font-size: 13px; font-weight: 650; margin: 0 0 6px; line-height: 1.4; }
+.metric-card p { margin: 0; font-size: 29px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+.metric-card small { font-size: 12px; font-weight: 400; color: #675547; }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; }
+.dashboard-panel { padding: 20px; min-width: 0; }
+.dashboard-panel h2 { font: 700 21px/1.3 Georgia, serif; margin: 0 0 20px; }
+.dashboard-chart { position: relative; height: 300px; min-width: 0; }
+.dashboard-stock-scroll { max-width: 100%; overflow-x: auto; }
+.dashboard-chart canvas { max-width: 100%; }
+.dashboard-wide { grid-column: 1 / -1; }
+.dashboard-rankings { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.dashboard-least-sold { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dashboard-least-sold :is(th, td) { padding: 10px 6px; border-bottom: 1px solid #D9C8B2; text-align: right; }
+.dashboard-least-sold th:first-child { text-align: left; overflow-wrap: anywhere; }
+.dashboard-least-sold :is(th, td):nth-child(2) { text-align: center; }
+.dashboard-least-sold tbody th { font-weight: 400; }
+.dashboard-ranking { margin: 0; padding-left: 22px; }
+.dashboard-ranking li { padding: 14px 0 14px 6px; border-bottom: 1px solid #D9C8B2; }
+.dashboard-ranking li::marker { color: #967031; font-weight: 700; }
+.dashboard-ranking li span { overflow-wrap: anywhere; }
+.dashboard-ranking strong { float: right; margin-left: 12px; font-size: 14px; }
+.dashboard-ranking small { font-weight: 400; }
+.dashboard-alerts { list-style: none; padding: 0; margin: 0; }
+.dashboard-alerts li { display: flex; align-items: baseline; gap: 12px; background: #F3EADC; border-radius: 7px; padding: 13px 16px; overflow-wrap: anywhere; }
+.dashboard-alerts li + li { margin-top: 8px; }
+.dashboard-empty { color: #675547; font-size: 14px; }
+@media (min-width: 992px) and (max-width: 1199px) {
+    .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 991.98px) {
+    .beervana-admin .admin-content { padding: 22px 18px; }
+    .beervana-admin .admin-topbar { padding: 10px 18px; }
+    .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+@media (max-width: 767.98px) {
+    .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .dashboard-heading h1 { font-size: 30px; }
+    .dashboard-panel { padding: 16px; }
+    .dashboard-chart { height: 280px; }
+    .metric-card { padding: 16px 12px; gap: 10px; }
+    .metric-card > i { font-size: 23px; }
+}
+@media (max-width: 359.98px) {
+    .metric-card { flex-direction: column; align-items: flex-start; }
+    .beervana-admin .admin-content { padding: 20px 12px; }
+}
+
+/* Contraste y colores del frontend. */
+.beervana-admin .admin-topbar { background: #212529; color: #F7F1E7; }
+.beervana-admin .admin-topbar-label { color: #F3EADC; }
+.beervana-admin .admin-menu-button { background: transparent; color: #F7F1E7; border: 1px solid #675547; }
+.beervana-admin .admin-menu-button:hover { background: #342820; }
+.beervana-admin .admin-brand img { max-width: 190px; }
+.beervana-admin .admin-menu .nav-link.active:hover { background: #E3A027; color: #342820; }
+.metric-card { border-color: #D9C8B2; }
+.metric-card--critical { background: #FBECE8; border-color: #C78E83; }
+.metric-card--critical > i, .metric-card--critical p { color: #A13E35; }
+.dashboard-alerts .dashboard-alert--danger,
+.dashboard-alerts .dashboard-alert--warning {
+    padding: 0;
+    background: #FBECE8;
+    color: #762D27;
+    border: 1px solid #C78E83;
+}
+.dashboard-alert-link {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: inherit;
+    color: inherit;
+    text-decoration: none;
+}
+.dashboard-alert-link:hover,
+.dashboard-alert-link:focus-visible { color: inherit; background: #FFFAF2; }
+.dashboard-alert-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dashboard-alert-link > i { color: #A13E35; }
+.dashboard-alert-action { font-size: .8125rem; font-weight: 600; }
+.dashboard-alert-link:hover .dashboard-alert-action { text-decoration: underline; }
+.dashboard-alert-product { flex: 1; min-width: 0; }
+.dashboard-alert-product small, .dashboard-alert-product strong { display: block; }
+.dashboard-alert-stock {
+    background: #FFFAF2;
+    border: 1px solid #C78E83;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: .8125rem;
+    text-align: center;
+}
+.dashboard-alerts .dashboard-empty { background: #F3EADC; color: #675547; }
+.dashboard-ranking li { display: list-item; }
+.dashboard-ranking strong { color: #35271F; }
+
+/* Indicadores: ícono separado y cifra centrada en el bloque de texto. */
+.dashboard-metrics .metric-card { gap: 0; flex-direction: row; align-items: stretch; }
+.dashboard-metrics .metric-card > i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    flex: 0 0 42px;
+    margin-right: 12px;
+    padding-right: 12px;
+    border-right: 1px solid #D9C8B2;
+}
+.dashboard-metrics .metric-card > div { flex: 1; min-width: 0; align-self: center; }
+.dashboard-metrics .metric-card p { text-align: center; }
+.dashboard-metrics .metric-card--critical > i { border-right-color: #C78E83; }
+@media (max-width: 575.98px) {
+    .dashboard-metrics .metric-card { padding: 14px 10px; }
+    .dashboard-metrics .metric-card > i { width: 30px; flex-basis: 30px; padding-right: 8px; margin-right: 8px; font-size: 20px; }
+    .dashboard-metrics .metric-card h2 { font-size: 12px; }
+    .dashboard-metrics .metric-card p { font-size: 26px; }
+}
+
+/* Ventas: mismas superficies y acentos que el resto del panel. */
+.sales-section { grid-column: 1 / -1; min-width: 0; }
+.sales-section > h2 { font: 700 25px/1.3 Georgia, serif; margin: 0 0 6px; }
+.sales-note { color: #675547; font-size: 13px; margin: 0 0 14px; }
+.sales-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.sales-card { background: #e4d2bd; border: 1px solid #D9C8B2; border-radius: 10px; padding: 18px; min-width: 0; }
+.sales-card h3 { font: 650 15px/1.4 Arial, sans-serif; margin: 0 0 10px; }
+.sales-amount { font: 700 27px/1.3 Arial, sans-serif; color: #35271F; margin: 0 0 8px; overflow-wrap: anywhere; }
+.sales-change { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.sales-change--sube { color: #296143; }
+.sales-change--baja { color: #A13E35; }
+.sales-change--igual { color: #675547; }
+.sales-card small { display: block; color: #675547; font-size: 12px; }
+.sales-panel h3 { font: 700 21px/1.3 Georgia, serif; margin: 0; }
+.sales-chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.sales-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.beervana-admin .sales-tabs button { background: #F3EADC; color: #35271F; border: 1px solid #D9C8B2; border-radius: 6px; padding: 8px 14px; min-height: 44px; font: 600 14px Arial, sans-serif; }
+.beervana-admin .sales-tabs button[aria-pressed="true"] { background: #F0AD32; border-color: #E3A027; }
+.beervana-admin .sales-tabs button:hover { background: #EAD8BC; }
+.sales-chart { height: 310px; position: relative; min-width: 0; }
+.sales-summary { display: flex; flex-wrap: wrap; gap: 24px; border-top: 1px solid #D9C8B2; padding-top: 14px; margin-top: 16px; font-size: 13px; color: #675547; }
+.sales-summary strong { display: block; color: #35271F; margin-top: 4px; font-size: 17px; }
+.sales-chart-help { margin: 14px 0 0; }
+@media (max-width: 767.98px) {
+    .sales-metrics { grid-template-columns: 1fr; gap: 12px; }
+    .sales-amount { font-size: 25px; }
+    .sales-chart { height: 260px; }
+    .sales-summary { gap: 16px; }
+}

@@ -5,11 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Un intento de cobro por Mercado Pago.
- *
- * "Intento" y no "pago": la fila nace cuando se crea la preferencia, mucho
- * antes de que alguien ponga una tarjeta, y puede terminar en nada. El pedido
- * sigue siendo el que manda sobre si la venta está cerrada o no.
+ * Un intento de cobro por Mercado Pago. "Intento" y no "pago": la fila nace
+ * cuando se crea la preferencia, mucho antes de que alguien ponga una tarjeta,
+ * y puede terminar en nada.
  */
 class Pago extends Model
 {
@@ -53,10 +51,6 @@ class Pago extends Model
     /**
      * Traducción de los estados de Mercado Pago a los nuestros.
      *
-     * MP maneja más estados de los que a este negocio le importan. Se traduce
-     * en un solo lugar para que el resto del código no tenga que aprenderse el
-     * vocabulario de MP ni adivinar si 'authorized' cuenta como pagado.
-     *
      * @see https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/additional-content/your-integrations/notifications/webhooks
      */
     public static function estadoDesdeMercadoPago(?string $estadoMp): string
@@ -73,6 +67,22 @@ class Pago extends Model
     public function estaAprobado(): bool
     {
         return $this->estado === self::APROBADO;
+    }
+
+    /** Solo lo que el frontend necesita: nada de ids internos ni del token. */
+    public function datosCheckout(): array
+    {
+        return [
+            'estado' => $this->estado,
+            'detalle' => $this->detalle_estado,
+            'monto' => $this->monto,
+            'init_point' => $this->init_point,
+            // La trama del QR presencial. Va al frontend para que la dibuje
+            // quien esté en una computadora: desde el celular no sirve, porque
+            // nadie puede escanear su propia pantalla.
+            'qr_data' => $this->qr_data,
+            'pagado_en' => $this->pagado_en,
+        ];
     }
 
     public function pedido()

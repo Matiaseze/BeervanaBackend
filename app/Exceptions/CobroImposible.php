@@ -4,13 +4,7 @@ namespace App\Exceptions;
 
 use RuntimeException;
 
-/**
- * El pedido no se puede cobrar: venció, ya se cobró, o se quedó sin stock.
- *
- * Lleva el mensaje ya redactado para la persona porque los tres motivos se
- * cuentan igual en el mostrador, en la API y en el webhook; lo único que cambia
- * es el envoltorio (JSON o flash).
- */
+/** El pedido no se puede cobrar: venció, ya se cobró, o se quedó sin stock. */
 class CobroImposible extends RuntimeException
 {
     public static function yaPagado(): self

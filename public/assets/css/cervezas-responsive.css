@@ -1,0 +1,205 @@
+.beer-card-meta, .beer-card-stock-label { display: none; }
+.beer-catalog-heading { margin-bottom: 12px; }
+.beer-no-image { display: inline-block; color: #675547; font-size: 12px; }
+.beer-editor-preview { display: block; width: 88px; height: 100px; object-fit: contain; margin: 8px 0 12px; }
+.beer-editor-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.beer-editor .beer-promotion { min-width: 0; border-color: #D9C8B2 !important; }
+.beer-editor .beer-promotion-featured { background: #F3EADC; border-left: 4px solid #8A5427 !important; }
+.beer-editor .beer-promotion-offer { background: #FFFAF2; border-left: 4px solid #F0AD32 !important; }
+.beer-editor .beer-promotion legend { color: #35271F; font-weight: 650; }
+.beer-editor .beer-promotion input { min-width: 0; }
+.beer-editor .beer-promotion-featured input[type="number"] { max-width: 220px; }
+.beer-editor .beer-promotion .form-check-input:checked { background-color: #8A5427; border-color: #8A5427; }
+.beer-detail-name {
+    font: 700 22px/1.25 Arial, sans-serif;
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
+}
+.beer-detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.7fr);
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.beer-detail-image {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #F3EADC;
+    border: 1px solid #D9C8B2;
+    border-radius: 8px;
+    color: #675547;
+    font-size: 12px;
+}
+.beer-detail-image img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 12%;
+    object-fit: contain;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .beer-detail-image img { transition: transform 240ms ease-out; }
+    .beer-detail-image:hover img { transform: scale(1.18); }
+}
+.beer-detail-data { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); border: 1px solid #D9C8B2; border-radius: 8px; overflow: hidden; margin: 0; }
+.beer-detail-data :is(dt,dd) { margin: 0; padding: 10px 12px; border-bottom: 1px solid #D9C8B2; overflow-wrap: anywhere; }
+.beer-detail-data dt { background: #F3EADC; font-weight: 600; }
+.beer-detail-data :is(dt,dd):nth-last-child(-n+2) { border-bottom: 0; }
+.beer-detail-description { border: 1px solid #D9C8B2; border-radius: 8px; overflow: hidden; }
+.beer-detail-description-title { margin: 0; padding: 8px 12px; background: #F3EADC; font: 650 16px/1.4 Arial, sans-serif; }
+.beer-detail-description p { margin: 0; padding: 10px 12px; }
+@container admin-page (max-width: 900px) {
+    .beer-catalog-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .beer-catalog-heading .titulo-panel { margin: 0; }
+    .beer-catalog-heading > .btn { margin-bottom: 0 !important; }
+    .beer-desktop-label { display: none; }
+    .beer-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 !important; }
+    .beer-catalog .beer-filters > [class*="col-"] { width: 100%; padding: 0; margin-top: 0; min-width: 0; }
+    .beer-filters > :last-child { grid-column: 1 / -1; display: flex; gap: 10px; }
+    .beervana-admin .beer-catalog table.beer-records tbody tr {
+        display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; row-gap: 4px;
+        padding: 14px; text-align: left;
+    }
+    .beervana-admin .beer-catalog table.beer-records tbody td { padding: 0; align-self: start; }
+    .beervana-admin .beer-catalog table.beer-records td::before { display: none; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="ID"],
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Estilo"],
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Graduación"] { display: none; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Imagen"] { grid-column: 1; grid-row: 1 / span 4; width: 84px; min-height: 104px; display: grid; place-items: center; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Imagen"] img { width: 84px !important; height: 104px !important; object-fit: contain; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Nombre"] { grid-column: 2; grid-row: 1; font-weight: 700; font-size: 15px; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Marca"] { grid-column: 2; grid-row: 2; color: #675547; font-size: 12px; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Precio"] { grid-column: 2; grid-row: 3; font-weight: 700; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Stock"] { grid-column: 2; grid-row: 4; font-size: 13px; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Acciones"] { grid-column: 1 / -1; grid-row: 5; display: flex; gap: 8px; margin-top: 10px; }
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Acciones"] .btn { width: 44px; min-height: 44px; display: inline-flex; justify-content: center; align-items: center; margin: 0; }
+    .beer-card-meta, .beer-card-stock-label { display: inline; }
+    .beer-editor .beer-promotion .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; }
+    .beer-editor .beer-promotion .row > * { width: 100%; padding: 0; margin: 0; }
+}
+@container admin-page (max-width: 600px) {
+        .beer-editor-actions > * { flex: 1 1 120px; text-align: center; }
+}
+@media (max-width: 575.98px) {
+    .beer-detail-name { font-size: 18px; }
+    .beer-detail-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .beer-detail-image { height: 140px; }
+    .beer-detail-image img { padding: 12px; }
+    .beer-detail-data :is(dt,dd) { padding: 8px; font-size: 13px; }
+}
+
+/* Secciones plegables de crear/editar. Los controles internos no se modifican. */
+.beer-editor-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.beer-editor-pair > * { min-width: 0; }
+.beer-editor-section { border: 1px solid #D9C8B2; border-radius: 8px; background: #FFFAF2; margin: 8px 0 20px; }
+.beer-editor-section > summary { display: block; position: relative; padding: 14px 16px 14px 42px; cursor: pointer; background: #F3EADC; border-radius: 8px; list-style: none; }
+.beer-editor-section > summary::-webkit-details-marker { display: none; }
+.beer-editor-section > summary::before { content: ''; position: absolute; left: 18px; top: 21px; width: 8px; height: 8px; border-right: 2px solid #675547; border-bottom: 2px solid #675547; transform: rotate(45deg); }
+.beer-editor-section[open] > summary { border-radius: 8px 8px 0 0; border-bottom: 1px solid #D9C8B2; }
+.beer-editor-section[open] > summary::before { transform: rotate(225deg); top: 25px; }
+.beer-editor-section > summary > span { display: block; color: #35271F; font-weight: 650; }
+.beer-editor-section > summary > small { display: block; margin-top: 4px; color: #675547; font-size: 12px; overflow-wrap: anywhere; }
+.beer-editor-section-body { padding: 18px; }
+.beer-editor-section-body > .beer-promotion:last-child { margin-bottom: 0 !important; }
+.beervana-admin .beer-catalog table.beer-records .beer-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
+.beervana-admin .beer-catalog table.beer-records .beer-actions > .btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+@container admin-page (width > 900px) {
+    .beervana-admin .beer-catalog table.beer-records .beer-actions {
+        flex-wrap: nowrap;
+        min-width: max-content;
+    }
+
+    .beervana-admin .beer-catalog table.beer-records :is(th, td[data-label="ID"], td[data-label="Graduación"], td[data-label="Precio"], td[data-label="Stock"]) {
+        white-space: nowrap;
+    }
+}
+
+@container admin-page (max-width: 900px) {
+    .beervana-admin .beer-catalog table.beer-records td[data-label="Acciones"] { justify-content: center; }
+    .beervana-admin .beer-catalog table.beer-records .beer-actions > .btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 767.98px) {
+    .beer-editor-section-body { padding: 14px; }
+    .beer-editor-section-body.beer-editor-pair { grid-template-columns: minmax(0,1fr); }
+    .beer-editor-pair { gap: 0 12px; }
+}
+
+.beer-editor-section > summary:focus-visible { outline: 2px solid #8A5427; outline-offset: 2px; }
+
+/* Paginador original: mismos números, flechas y estados. */
+.beer-pagination-original { width: 100%; min-width: 0; }
+.beer-pagination-original nav { max-width: 100%; }
+.beer-pagination-original .pagination { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-inline: auto; padding-inline: 0; }
+.beer-pagination-original .page-item { flex: 0 0 auto; }
+.beer-pagination-original .page-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 38px; margin: 0; }
+@media (max-width: 575.98px) {
+    .beer-pagination-original .pagination { gap: 4px; }
+    .beer-pagination-original .page-link { min-width: 36px; padding: 8px 10px; font-size: 14px; }
+}
+
+.beer-catalog-heading, .beer-heading-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.beer-catalog-heading { justify-content: space-between; }
+.beer-catalog-heading .titulo-panel { margin: 0; }
+.beer-heading-actions { justify-content: flex-end; }
+.beer-featured-link {
+    background: #fffaf2;
+    border: 1px solid #a97e44;
+    color: #653e20;
+}
+.beer-featured-link:hover { background: #ead8bc; color: #342820; }
+.beer-featured { color: #35271f; }
+.beer-featured-back { display: inline-flex; align-items: center; gap: 8px; }
+.beer-featured :is(h1, h2, h3) {
+    font-family: 'Bebas Neue', 'Arial Narrow', Arial, sans-serif;
+    font-weight: 400;
+    letter-spacing: .035em;
+    color: #35271f;
+}
+.beer-featured > h1 { margin-top: 14px; text-shadow: none; }
+.beer-featured .beer-catalog-heading h2 { margin: 0; font-size: 27px; }
+.beer-featured-active > :is(td, th) { --bs-table-bg: #f3eadc; }
+.beer-featured-table thead th, .beer-featured-table tbody :is(th, td) { text-align: left; }
+.beer-featured-table thead th:first-child { width: 28%; }
+.beer-featured-table thead th:last-child { width: 27%; }
+.beer-featured-position, .beer-featured-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.beer-featured-position { justify-content: space-between; padding-right: 16px; }
+.beer-featured-position span { width: 5rem; text-align: center; }
+.beer-featured-position img { width: 44px; height: 54px; object-fit: contain; }
+.beer-featured-actions { flex-wrap: nowrap; min-width: max-content; }
+.beer-featured-actions > :is(button, form) { flex: 0 0 auto; }
+.beer-featured-actions .btn { white-space: nowrap; }
+.beer-featured-product small { display: block; font-weight: normal; }
+.beer-featured-replace { text-align: left; padding: 16px; background: #f3eadc; border-radius: 8px; }
+.beer-featured-rows { padding-left: 24px; }
+.beer-featured-rows li { padding: 8px 0; }
+.beer-featured-rows li label { display: block; margin-bottom: 6px; }
+.beer-featured-rows .beer-heading-actions { justify-content: flex-start; }
+@media (max-width: 575.98px) {
+    .beer-catalog-heading .beer-heading-actions { justify-content: flex-start; }
+    .beer-featured-position { padding-right: 0; }
+    .beer-featured-position span { width: auto; }
+    .beer-featured-position img { width: 24px; height: 36px; }
+    .beer-featured-table thead th:is(:first-child, :last-child) { width: auto; }
+    .beer-featured-table .btn { padding-inline: 6px; font-size: .8rem; }
+}
+
+@media (min-width: 768px) {
+    .beervana-admin .beer-catalog table.beer-records :is(
+        td[data-label="Nombre"], td[data-label="Marca"], td[data-label="Estilo"]
+    ) {
+        overflow-wrap: normal;
+        word-break: normal;
+    }
+}

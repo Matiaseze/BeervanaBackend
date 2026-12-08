@@ -1,0 +1,43 @@
+.profile-page { max-width: 840px; min-width: 0; }
+.profile-page h1, .profile-page h2 { font-family: 'Bebas Neue', 'Arial Narrow', Arial, sans-serif; font-weight: 400; letter-spacing: .03em; }
+.profile-page h1 { font-size: clamp(32px, 3vw, 42px); margin: 0 0 6px; }
+.profile-subtitle, .profile-help { color: #675547; }
+.profile-subtitle { margin-bottom: 24px; }
+.profile-help { font-size: 13px; margin: 8px 0 16px; }
+.profile-identity, .profile-box { background: #FFFAF2; border: 1px solid #D9C8B2; border-radius: 10px; padding: 24px; margin-bottom: 22px; }
+.profile-identity { display: flex; align-items: center; gap: 20px; }
+.profile-avatar { display: grid; place-items: center; width: 80px; height: 80px; flex: 0 0 80px; border-radius: 9px; background: #EAD8BC; color: #342820; font-size: 30px; font-weight: 700; }
+.profile-identity-data { min-width: 0; }
+.profile-identity-data > strong { font-size: 23px; }
+.profile-identity-data p { margin: 4px 0 12px; overflow-wrap: anywhere; }
+.profile-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-badges > span { display: inline-block; padding: 4px 10px; border: 1px solid #D9C8B2; background: #F3EADC; border-radius: 6px; font-size: 13px; }
+.profile-box h2 { margin: -24px -24px 20px; padding: 14px 24px; background: #F3EADC; border-bottom: 1px solid #D9C8B2; border-radius: 10px 10px 0 0; font-size: 26px; }
+.profile-data { display: grid; grid-template-columns: minmax(150px,.7fr) minmax(0,1.3fr); }
+.profile-data :is(dt,dd) { margin: 0; padding: 12px 0; border-bottom: 1px solid #D9C8B2; overflow-wrap: anywhere; }
+.beervana-admin .profile-primary { color: #342820; background: #F0AD32; border: 1px solid #E3A027; min-height: 44px; padding: 10px 18px; font-weight: 650; }
+.beervana-admin .profile-primary:hover { background: #E3A027; color: #342820; }
+.profile-back { display: inline-block; color: #675547; margin-bottom: 18px; }
+.profile-page .form-label { font-weight: 600; }
+.profile-page .form-control { border-color: #D9C8B2; background: #fffdf9; min-height: 44px; }
+.profile-page .form-control:focus { border-color: #8A5427; box-shadow: 0 0 0 3px rgb(138 84 39 / 15%); }
+.profile-password-section { border-top: 1px solid #D9C8B2; padding-top: 18px; }
+.profile-password-section summary { padding: 10px 12px; background: #F3EADC; border-radius: 6px; cursor: pointer; font-family: 'Bebas Neue','Arial Narrow',Arial,sans-serif; font-size: 24px; }
+.profile-password-field { position: relative; }
+.profile-password-field input { padding-right: 48px; }
+.profile-password-toggle { position: absolute; right: 1px; top: 1px; height: calc(100% - 2px); width: 44px; border: 0; border-radius: 6px; background: transparent; color: #8A5427; }
+.profile-password-toggle[hidden] { display: none; }
+.profile-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 26px; }
+.profile-actions .btn { min-height: 44px; }
+@container admin-page (max-width: 600px) {
+    .profile-identity, .profile-box { padding: 18px; }
+    .profile-identity { gap: 14px; align-items: flex-start; }
+    .profile-avatar { width: 60px; height: 60px; flex-basis: 60px; font-size: 25px; }
+    .profile-identity-data > strong { font-size: 20px; }
+    .profile-box h2 { margin: -18px -18px 18px; padding: 12px 18px; }
+    .profile-data { grid-template-columns: minmax(0,1fr); }
+    .profile-data dt { padding-bottom: 2px; border-bottom: 0; font-size: 13px; color: #675547; }
+    .profile-data dd { padding-top: 2px; }
+    .profile-actions > *, .profile-box > .profile-primary { flex: 1 1 120px; text-align: center; }
+    .profile-box > .profile-primary { width: 100%; }
+}

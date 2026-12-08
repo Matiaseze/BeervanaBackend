@@ -1,111 +1,101 @@
-.modal-content.detalle-modal {
-    background-color: rgba(242, 215, 151, 0.9);
-    color: #401300;
-    border-radius: 1rem;
-    box-shadow: 0 6px 12px 0 rgba(64, 19, 0, 0.5),
-                0 10px 24px 0 rgba(64, 19, 0, 0.45) !important;
-    backdrop-filter: saturate(180%) blur(8px);
+/* Base única de modales del backend: cabecera carbón, cuerpo marfil y acciones integradas. */
+.beervana-admin .modal {
+    --bs-modal-width: 540px;
+    --bs-modal-bg: #FFFAF2;
+    --bs-modal-color: #35271F;
+    --bs-modal-border-color: #D9C8B2;
+    --bs-modal-border-radius: 12px;
+    --bs-modal-header-border-color: #D9C8B2;
+    --bs-modal-footer-border-width: 0;
+    --bs-modal-padding: 24px;
 }
-
-.modal-content.detalle-modal .modal-header {
-    background-color: #EFB454;
-    border-color: #401300 !important;
-    border-bottom: 1px solid #401300 !important;
-    border-top: none !important;
-    border-left: none !important;
-    border-right: none !important;
+.beervana-admin .modal .modal-dialog { margin: 24px auto; max-width: min(var(--bs-modal-width), calc(100% - 32px)); }
+.beervana-admin .modal .modal-dialog.modal-lg { --bs-modal-width: 800px; }
+.beervana-admin .modal .modal-dialog-centered { min-height: calc(100% - 48px); }
+.beervana-admin .modal .modal-content {
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    display: flex; flex-direction: column;
+    background: #FFFAF2; color: #35271F;
+    border: 1px solid #D9C8B2; border-radius: 12px;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 28%) !important;
+    overflow: hidden; backdrop-filter: none;
+    font-family: Arial, sans-serif;
 }
-
-.modal-content.detalle-modal .modal-footer {
-    background-color: rgba(242, 215, 151, 0.9);
-    border-color: transparent;
-    border-top: none !important;
-    padding: 1rem;
+.beervana-admin .modal .modal-header {
+    background: #212529 !important; color: #FFFAF2 !important;
+    border: 0; border-bottom: 1px solid #D9C8B2 !important;
+    padding: 20px 24px; gap: 16px; flex-shrink: 0;
 }
-
-.modal-content.detalle-modal .modal-footer button {
-    background-color: #401300;
-    color: white;
-    transition: background-color 0.5s ease;
-    padding: 8px 20px;
-    border-radius: 20px;
-    border: none;
-    font-weight: 500;
+.beervana-admin .modal .modal-title,
+.beervana-admin .modal .modal-title strong {
+    margin: 0; color: #FFFAF2; font: 650 21px/1.35 Arial, sans-serif;
+    min-width: 0; overflow-wrap: anywhere;
 }
-
-.modal-content.detalle-modal .modal-footer button:hover {
-    background-color: #BE8033;
+.beervana-admin .modal .btn-close {
+    filter: invert(1) grayscale(1) brightness(2); opacity: .85;
+    flex: 0 0 20px; border-radius: 4px; padding: 10px;
+    margin: -8px -8px -8px auto; background-color: transparent;
 }
-
-.modal-backdrop.show {
-    opacity: 0.9 !important;
-    background-color: #EFB454 !important;
+.beervana-admin .modal .btn-close:hover { opacity: 1; }
+.beervana-admin .modal .modal-body {
+    background: #FFFAF2 !important; color: #35271F;
+    padding: 24px; flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    overflow-wrap: anywhere; overscroll-behavior: contain;
 }
-
-.btn-close {
-    border-radius: 50% !important;
+.beervana-admin .modal .modal-body strong { color: #35271F; }
+.beervana-admin .modal .modal-footer {
+    background: #FFFAF2 !important; border: 0 !important;
+    padding: 8px 24px 24px; gap: 10px; flex-shrink: 0;
 }
-
-.modal-body .flex {
-    display: flex;
-    flex-direction: column;
+.beervana-admin .modal .modal-footer > * { margin: 0; }
+.beervana-admin .modal .modal-footer .btn,
+.beervana-admin .modal .modal-footer .close-button {
+    min-height: 44px; border-radius: 7px; padding: 10px 18px;
+    background: #F0AD32 !important; border: 1px solid #E3A027 !important;
+    color: #342820 !important; font: 600 14px/1.4 Arial, sans-serif;
+    box-shadow: none; cursor: pointer;
 }
-
-@media (min-width: 768px) {
-    .modal-body .flex {
-        flex-direction: row;
-    }
+.beervana-admin .modal .modal-footer .btn:hover,
+.beervana-admin .modal .modal-footer .close-button:hover { background: #E3A027 !important; }
+.beervana-admin .modal .modal-footer [data-bs-dismiss] {
+    background: transparent !important; border-color: #D9C8B2 !important; color: #35271F !important;
 }
-
-.beer-image-container {
-    width: 150px;
-    height: 150px;
-    flex-shrink: 0;
-    margin-right: 1.5rem;
-    overflow: hidden;
-    border-radius: 8px;
-    transition: width 2s, height 2s, transform 2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.beervana-admin .modal .modal-footer [data-bs-dismiss]:hover { background: #F3EADC !important; }
+.beervana-admin .modal .modal-footer .btn:disabled { opacity: .5; cursor: wait; }
+.beervana-admin .modal .form-control,
+.beervana-admin .modal .form-select { background-color: #fffdf9; border-color: #D9C8B2; color: #35271F; min-height: 44px; }
+.beervana-admin .modal .form-control:focus,
+.beervana-admin .modal .form-select:focus { border-color: #8A5427; box-shadow: 0 0 0 3px rgb(138 84 39 / 16%); }
+.beervana-admin .modal .form-control.is-invalid { border-color: #A13E35; }
+.beervana-admin .modal :is(.form-text,.text-muted) { color: #675547 !important; }
+.beervana-admin .modal-backdrop { background: #000 !important; }
+.beervana-admin .modal-backdrop.show { opacity: .58 !important; }
+.modal-account { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+.modal-account-avatar { display: grid; place-items: center; width: 52px; height: 52px; flex: 0 0 52px; background: #EAD8BC; color: #342820; border-radius: 9px; font-size: 21px; font-weight: 700; }
+.modal-account-data { flex: 1; min-width: 0; }
+.modal-account-data strong { display: block; font-size: 19px; }
+.modal-account-data small { display: block; color: #675547; overflow-wrap: anywhere; }
+.modal-account-role { border: 1px solid #D9C8B2; border-radius: 6px; padding: 4px 8px; font-size: 13px; }
+.beervana-admin .modal-body .flex { display: flex; flex-direction: row; gap: 24px; }
+.beer-image-container { width: 160px; height: 190px; flex: 0 0 160px; display: flex; align-items: center; justify-content: center; border: 1px solid #D9C8B2; border-radius: 9px; overflow: hidden; background: #F3EADC; }
+.beer-image { width: 100%; height: 100%; object-fit: contain; }
+.beer-image-placeholder { color: #675547; padding: 12px; }
+.beer-details { flex: 1; min-width: 0; }
+@media (max-width: 575.98px) {
+    .beervana-admin .modal .modal-dialog { margin: 12px auto; max-width: calc(100% - 24px); }
+    .beervana-admin .modal .modal-dialog-centered { min-height: calc(100% - 24px); }
+    .beervana-admin .modal .modal-content { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+    .beervana-admin .modal .modal-header { padding: 16px 18px; }
+    .beervana-admin .modal .modal-title { font-size: 19px; }
+    .beervana-admin .modal .modal-body { padding: 20px 18px; }
+    .beervana-admin .modal .modal-footer { padding: 4px 18px 18px; }
+    .beervana-admin .modal .modal-footer > .btn,
+    .beervana-admin .modal .modal-footer > form,
+    .beervana-admin .modal .modal-footer > .close-button { flex: 1 1 110px; }
+    .beervana-admin .modal .modal-footer > form > .btn { width: 100%; }
+    .beervana-admin .modal :is(input,select,textarea) { font-size: 16px; }
+    .beervana-admin .modal-body .flex { flex-direction: column; }
+    .beer-image-container { align-self: center; flex-basis: auto; width: 140px; height: 160px; }
 }
-
-.beer-image-container:hover {
-    width: 250px;
-    height: 250px;
-    transform: rotate(180deg);
-}
-
-.beer-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 2s;
-}
-
-.beer-image-container:hover .beer-image {
-    transform: rotate(-180deg);
-}
-
-.beer-image-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f3f4f6;
-    color: #6b7280;
-    border-radius: 8px;
-    border: 1px dashed #d1d5db;
-}
-
-.beer-details {
-    flex: 1;
-    min-width: 0;
-}
-
-.modal-title {}
-
-.modal-content.detalle-modal strong {
-    color: #422b0d;
-}
+@media (prefers-reduced-motion: reduce) { .beervana-admin .modal.fade .modal-dialog { transition: none; } }

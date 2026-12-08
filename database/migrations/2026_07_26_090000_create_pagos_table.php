@@ -5,17 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Intentos de pago por Mercado Pago.
- *
- * Es una tabla aparte y no un par de columnas en pedidos porque un pedido puede
- * tener varios intentos: el cliente abandona el checkout, la tarjeta se rechaza,
- * vuelve a probar. Cada intento tiene su propia preferencia en MP y su propio
- * desenlace, y perder ese rastro deja sin explicación por qué un pedido figura
- * pagado o por qué alguien dice que pagó y el sistema no lo ve.
- *
- * También registra desde dónde se inició: la tienda (el cliente solo) o el
- * mostrador (el cajero generando el cobro), que es lo que después permite
- * atribuir la venta a quien atendió.
+ * Intentos de pago por Mercado Pago. Es una tabla aparte y no un par de
+ * columnas en pedidos porque un pedido puede tener varios intentos: el cliente
+ * abandona el checkout, la tarjeta se rechaza, vuelve a probar.
  */
 return new class extends Migration
 {

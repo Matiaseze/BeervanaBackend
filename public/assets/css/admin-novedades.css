@@ -1,0 +1,123 @@
+.admin-novedades { position: relative; margin-left: auto; }
+.admin-novedades [hidden] { display: none !important; }
+.beervana-admin .admin-topbar .admin-novedades-campana {
+    position: relative;
+    min-width: 44px;
+    min-height: 44px;
+    color: #FFFAF2;
+    font-size: 1.15rem;
+}
+.beervana-admin .admin-topbar .admin-novedades-campana:is(:hover, :focus-visible, :active, [aria-expanded="true"]) {
+    color: #FFFAF2;
+    background: #342820;
+}
+.admin-novedades-contador {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 18px;
+    padding: 1px 4px;
+    border-radius: 99px;
+    background: #F0AD32;
+    color: #342820;
+    font: 700 .7rem/1.4 Arial, sans-serif;
+    text-align: center;
+}
+.admin-novedades-panel,
+.admin-novedades-toast {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1030;
+    width: min(350px, calc(100vw - 32px));
+    padding: 14px 16px;
+    background: #FFFAF2;
+    color: #35271F;
+    border: 1px solid #D9C8B2;
+    border-radius: 11px;
+    box-shadow: 0 4px 12px rgb(66 43 13 / 12%);
+}
+.admin-novedades h2 {
+    margin: 0 0 6px;
+    font: 400 1.4rem/1.15 'Bebas Neue', 'Arial Narrow', Arial, sans-serif;
+    letter-spacing: .025em;
+}
+.admin-novedades-resumen, .admin-novedades-estado { margin: 0 0 8px; color: #5C5146; font-size: .875rem; }
+.admin-novedades-estado:empty { display: none; }
+.admin-novedades-lista {
+    max-height: min(350px, 48dvh);
+    margin: 0;
+    list-style: none;
+    overflow-y: auto;
+    display: grid;
+    gap: 8px;
+    padding: 2px 4px 2px 2px;
+    scrollbar-color: #B49A8C #FFF;
+}
+.admin-novedades-lista a {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px;
+    background: #F1DFD9;
+    border: 1px solid #DFC3B9;
+    border-radius: 10px;
+    color: inherit;
+    font-size: .875rem;
+    text-decoration: none;
+}
+.admin-novedades-lista a[data-sin-leer]:hover { background: #EBD4CC; }
+.admin-novedades-lista a:not([data-sin-leer]) {
+    background: #FFF;
+    border-color: #8A5427;
+}
+.admin-novedades-lista small { display: block; color: #5C5146; }
+.admin-novedades .admin-novedades-panel { background: #FFF; }
+.beervana-admin .admin-novedades-stock {
+    display: block;
+    margin-top: 10px;
+    border-radius: 8px;
+    background: #F0AD32;
+    color: #342820;
+    font-size: .875rem;
+    font-weight: 700;
+}
+.beervana-admin .admin-novedades-stock:is(:hover, :focus-visible) {
+    background: #E3A027;
+    color: #342820;
+}
+.admin-novedades .admin-novedades-toast {
+    overflow: hidden;
+    width: min(460px, calc(100vw - 32px));
+    background: #FFD35F;
+    border-color: #E3A027;
+}
+.admin-novedades-toast .admin-novedades-resumen { color: #342820; }
+.admin-novedades-toast h2 { padding-right: 32px; text-wrap: balance; }
+.admin-novedades-cerrar { position: absolute; right: 4px; top: 4px; color: #5C5146; }
+.beervana-admin .admin-novedades-revisar {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #342820;
+    color: #FFFAF2;
+    font-size: .875rem;
+    font-weight: 700;
+}
+.beervana-admin .admin-novedades-revisar:is(:hover, :focus-visible) {
+    background: #5C5146;
+    color: #FFFAF2;
+}
+.admin-novedades-tiempo {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: #8A5427;
+    transform-origin: left;
+}
+#alertas-stock, .beer-editor #stock { scroll-margin-top: 86px; }
+
+.admin-novedades-panel:not([hidden]) + .admin-novedades-toast[data-aviso-pedido] {
+    position: fixed;
+    inset: auto 16px 16px auto;
+}

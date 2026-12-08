@@ -11,17 +11,7 @@ use App\Services\MercadoPago;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Cobro por Mercado Pago generado desde el mostrador.
- *
- * El escenario es el cliente parado en la caja diciendo "lo pago con Mercado
- * Pago": el cajero genera el cobro, aparece un QR en pantalla, el cliente lo
- * escanea con el celular y paga. La pantalla se entera sola.
- *
- * A diferencia del cobro que inicia el cliente en la tienda, este queda
- * atribuido al cajero (iniciado_por), porque para el arqueo de caja del turno
- * esa venta la atendió él aunque la plata haya entrado por MP.
- */
+/** Cobro por Mercado Pago generado desde el mostrador. */
 class CobroMercadoPagoController extends Controller
 {
     public function __construct(private CobroMercadoPago $cobro, private MercadoPago $mp)
@@ -61,13 +51,7 @@ class CobroMercadoPagoController extends Controller
         ]);
     }
 
-    /**
-     * Estado del cobro en JSON, para que la pantalla se refresque sola.
-     *
-     * Consulta a MP en cada llamada en vez de leer solo nuestra base: en local
-     * el webhook no llega (MP no puede alcanzar localhost), así que si esto no
-     * preguntara, la pantalla se quedaría esperando para siempre.
-     */
+    /** Estado del cobro en JSON, para que la pantalla se refresque sola. */
     public function estado(Pago $pago)
     {
         $pago = $this->cobro->sincronizar($pago);

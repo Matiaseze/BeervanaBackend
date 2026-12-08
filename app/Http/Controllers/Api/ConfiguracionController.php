@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Configuracion;
 use App\Models\Pedido;
 
 class ConfiguracionController extends Controller
@@ -17,7 +18,7 @@ class ConfiguracionController extends Controller
     public function envio()
     {
         return response()->json([
-            'costo_envio' => (float) Pedido::COSTO_ENVIO,
+            'costo_envio' => Configuracion::costoEnvio(),
             'metodos' => Pedido::METODOS_ENTREGA,
             'horas_vencimiento_pedido' => Pedido::HORAS_VENCIMIENTO,
         ]);

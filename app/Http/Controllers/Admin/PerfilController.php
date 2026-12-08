@@ -8,11 +8,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 /**
- * Los datos propios de quien está logueado.
- *
- * Existe aparte de UsuarioController porque no requiere ser administrador: un
- * empleado no puede entrar a /usuarios pero sí tiene que poder corregir su
- * nombre o cambiarse la contraseña.
+ * Los datos propios de quien está logueado. Existe aparte de UsuarioController
+ * porque no requiere ser administrador: un empleado no puede entrar a
+ * /usuarios pero sí tiene que poder corregir su nombre o cambiarse la
+ * contraseña.
  */
 class PerfilController extends Controller
 {
@@ -59,6 +58,6 @@ class PerfilController extends Controller
         $usuario->email = $datos['email'];
         $usuario->save();
 
-        return back()->with('exito', 'Tus datos quedaron actualizados.');
+        return redirect()->route('perfil.edit')->with('exito', 'Tus datos quedaron actualizados.');
     }
 }

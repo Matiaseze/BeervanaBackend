@@ -1,0 +1,13 @@
+.beervana-admin .admin-dashboard :is(h1,h2,h3) {
+    font-family: 'Bebas Neue', 'Arial Narrow', Arial, sans-serif;
+    font-weight: 400; letter-spacing: .035em; line-height: 1.15;
+    overflow-wrap: normal; word-break: normal;
+}
+.beervana-admin .admin-dashboard .dashboard-heading h1 { font-size: clamp(34px, 3vw, 44px); }
+.beervana-admin .admin-dashboard :is(.dashboard-panel h2,.sales-section > h2,.sales-panel h3) { font-size: 27px; }
+.beervana-admin .admin-dashboard .metric-card h2 { font-size: 18px; }
+.beervana-admin .admin-dashboard .sales-card h3 { font-size: 22px; }
+@media (max-width: 575.98px) {
+    .beervana-admin .admin-dashboard .metric-card h2 { font-size: 17px; }
+    .beervana-admin .admin-dashboard :is(.dashboard-panel h2,.sales-section > h2,.sales-panel h3) { font-size: 25px; }
+}

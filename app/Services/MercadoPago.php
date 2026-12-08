@@ -11,14 +11,6 @@ use RuntimeException;
 /**
  * Cliente de la API de Mercado Pago (Checkout Pro).
  *
- * Se habla HTTP directo en vez de usar el SDK oficial a propósito: son tres
- * llamadas, el código queda igual a los ejemplos de la documentación de MP, y
- * no hay una capa más que aprender ni una dependencia que se desactualice.
- *
- * Con Checkout Pro los datos de la tarjeta nunca pasan por este servidor: se
- * crea una "preferencia" (qué se vende y a cuánto), MP devuelve una URL, y el
- * cliente paga en el sitio de ellos.
- *
  * @see https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/landing
  */
 class MercadoPago
@@ -43,10 +35,6 @@ class MercadoPago
 
     /**
      * Crea la preferencia de pago de un pedido y devuelve la respuesta de MP.
-     *
-     * external_reference lleva el código del pedido: es lo que después permite
-     * saber a qué venta corresponde un pago cuando MP avisa, sin depender de
-     * que el aviso llegue con nuestro id interno.
      */
     public function crearPreferencia(Pedido $pedido): array
     {
@@ -58,13 +46,9 @@ class MercadoPago
             'currency_id' => config('services.mercadopago.moneda'),
         ])->values()->all();
 
-        // El envío va como un ítem más y no en shipments.cost: así el total que
-        // ve el cliente en MP coincide exactamente con el de la factura, sin
-        // depender de cómo MP decida mostrar el costo de envío.
-        //
-        // Y no es opcional: MP arma el total sumando los ítems. Si el envío no
-        // viaja como ítem, el cliente paga la mercadería sola y el envío queda
-        // sin cobrar. La columna se llama `envio`, no `costo_envio`.
+        // El envío va como un ítem más y no en shipments.cost: así el total
+        // que ve el cliente en MP coincide exactamente con el de la factura,
+        // sin depender de cómo MP decida mostrar el costo de envío.
         if ($pedido->envio > 0) {
             $items[] = [
                 'id' => 'envio',
@@ -82,15 +66,6 @@ class MercadoPago
         ];
 
         // Las back_urls solo se mandan si apuntan a un dominio público.
-        //
-        // MP las rechaza explícitamente cuando son localhost o 127.0.0.1, y no
-        // ignora el campo: falla la preferencia entera. O sea que mandarlas "por
-        // las dudas" en desarrollo rompe el pago en vez de mejorarlo.
-        //
-        // Sin ellas el checkout funciona igual: el cliente termina en la
-        // pantalla de MP y vuelve a la tienda por su cuenta. El pago se acredita
-        // lo mismo, porque el estado se consulta contra MP y no depende de que
-        // el navegador pase por ninguna URL nuestra.
         if ($this->esUrlPublica($this->urlRetorno)) {
             $cuerpo['back_urls'] = [
                 'success' => $this->urlRetorno."/pedidos/{$pedido->codigo}?pago=exito",
@@ -120,25 +95,7 @@ class MercadoPago
         return str_starts_with((string) $this->accessToken, 'TEST-');
     }
 
-    /**
-     * Cuál de las dos URLs que devuelve MP hay que usar.
-     *
-     * MP devuelve init_point (www.mercadopago.com) y sandbox_init_point
-     * (sandbox.mercadopago.com), y cuál corresponde depende de CÓMO se prueba,
-     * no de si el token es de prueba:
-     *
-     *   Pagando como invitado con tarjeta de prueba  → init_point
-     *     El vendedor es tu cuenta, en modo prueba por el token TEST-. No hay
-     *     comprador logueado, así que no hay nada que pueda no coincidir.
-     *
-     *   Pagando con un usuario de prueba             → sandbox_init_point
-     *     Las cuentas de prueba viven solo en el sandbox. Pero además el
-     *     VENDEDOR tiene que ser otro usuario de prueba: MP exige que las dos
-     *     partes sean del mismo tipo, y si una es real y la otra de prueba
-     *     rechaza el pago con "una de las partes es de prueba".
-     *
-     * Por defecto va el primer camino, que es el que no necesita crear cuentas.
-     */
+    /** Cuál de las dos URLs que devuelve MP hay que usar. */
     public function puntoDeCheckout(array $preferencia): ?string
     {
         if (config('services.mercadopago.usar_sandbox')) {
@@ -160,15 +117,8 @@ class MercadoPago
     }
 
     /**
-     * Genera el QR con el monto de un pedido.
-     *
-     * Es el QR que se escanea con la app de Mercado Pago, el mismo que usan los
-     * locales. Devuelve qr_data: la trama EMVCo que hay que dibujar como código.
-     * No es una URL y no sirve para abrir en el navegador.
-     *
-     * Ojo con una restricción de MP: una caja tiene UNA orden activa por vez.
-     * Generar un QR nuevo reemplaza al anterior de esa caja, así que con una
-     * sola caja no se pueden tener dos cobros esperando en paralelo.
+     * Genera el QR con el monto de un pedido. Es el QR que se escanea con la
+     * app de Mercado Pago, el mismo que usan los locales.
      *
      * @see https://www.mercadopago.com.ar/developers/es/docs/qr-code/overview
      */
@@ -270,14 +220,7 @@ class MercadoPago
         return $respuesta->throw()->json();
     }
 
-    /**
-     * Busca el último pago asociado a un pedido, por su código.
-     *
-     * Es el camino que hace funcionar todo sin webhook: en local MP no puede
-     * llegar a localhost, así que en vez de esperar el aviso se le pregunta.
-     * En producción el webhook es más rápido, pero esto sigue sirviendo de red
-     * de contención si un aviso se pierde.
-     */
+    /** Busca el último pago asociado a un pedido, por su código. */
     public function ultimoPagoDePedido(string $codigoPedido): ?array
     {
         $respuesta = $this->pedir()->get(self::BASE.'/v1/payments/search', [
@@ -314,16 +257,7 @@ class MercadoPago
         return $resultados[0];
     }
 
-    /**
-     * Si una URL existe desde afuera de esta máquina.
-     *
-     * En desarrollo todo corre en localhost, que desde internet no existe. MP no
-     * lo ignora: rechaza la preferencia entera con un error de validación que no
-     * dice cuál es el campo que le molesta, así que conviene no mandársela.
-     *
-     * Con ngrok (o cualquier dominio real) esto da true solo y no hay que tocar
-     * ninguna otra cosa.
-     */
+    /** Si una URL existe desde afuera de esta máquina. */
     public function esUrlPublica(?string $url): bool
     {
         if (blank($url)) {

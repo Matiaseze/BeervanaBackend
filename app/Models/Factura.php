@@ -7,11 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Comprobante de una venta consumada. Existe solo si el pedido se pagó: no hay
- * facturas "impagas". El estado de la compra vive en Pedido.
- *
- * Los renglones se leen del pedido (pedido->items) en vez de duplicarse: el
- * pedido es inmutable una vez creado, así que no hay dos copias que se puedan
- * desincronizar.
+ * facturas "impagas".
  */
 class Factura extends Model
 {

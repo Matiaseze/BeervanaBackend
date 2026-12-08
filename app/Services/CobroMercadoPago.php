@@ -9,11 +9,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
 /**
- * El cobro por Mercado Pago, de punta a punta.
- *
- * Junta las dos mitades: hablar con MP (MercadoPago) y cerrar la venta
- * (RegistrarCobro). Los controladores no saben de preferencias ni de estados de
- * MP; piden "cobrá esto" o "fijate cómo viene" y reciben un Pago nuestro.
+ * El cobro por Mercado Pago, de punta a punta. Junta las dos mitades: hablar
+ * con MP (MercadoPago) y cerrar la venta (RegistrarCobro).
  */
 class CobroMercadoPago
 {
@@ -59,9 +56,7 @@ class CobroMercadoPago
         $preferencia = $this->mp->crearPreferencia($pedido);
 
         // Se abren las dos puertas para el mismo pedido: el QR (se paga desde
-        // la app de MP) y el link del checkout (tarjeta, en el navegador). Son
-        // dos objetos distintos en MP, pero los dos llevan el código del pedido
-        // como external_reference, así que da igual por cuál entre la plata.
+        // la app de MP) y el link del checkout (tarjeta, en el navegador).
         $qr = $this->generarQr($pedido);
 
         return Pago::create([
@@ -80,12 +75,8 @@ class CobroMercadoPago
     }
 
     /**
-     * Le pregunta a MP cómo viene el pago y, si está aprobado, cierra la venta.
-     *
-     * Es lo que hace que todo funcione sin webhook: en local MP no puede
-     * alcanzar localhost, así que en vez de esperar el aviso se consulta. En
-     * producción el webhook llega antes, pero esto queda como red de contención
-     * por si un aviso se pierde.
+     * Le pregunta a MP cómo viene el pago y, si está aprobado, cierra la
+     * venta.
      */
     public function sincronizar(Pago $pago): Pago
     {
@@ -103,11 +94,8 @@ class CobroMercadoPago
     }
 
     /**
-     * Procesa un aviso del webhook.
-     *
-     * Nunca se le cree el estado que viene en el cuerpo del aviso: se toma solo
-     * el id y se le pregunta a MP. Si no, cualquiera que descubra la URL puede
-     * mandar un "approved" y llevarse la mercadería sin pagar.
+     * Procesa un aviso del webhook. Nunca se le cree el estado que viene en el
+     * cuerpo del aviso: se toma solo el id y se le pregunta a MP.
      */
     public function procesarAviso(string $paymentId): ?Pago
     {
@@ -149,12 +137,7 @@ class CobroMercadoPago
         return $this->aplicar($pago, $datos);
     }
 
-    /**
-     * El QR presencial, si la caja está configurada.
-     *
-     * Que falle no puede voltear el cobro: sin QR el cliente igual puede pagar
-     * con tarjeta por el link del checkout. Se registra y se sigue.
-     */
+    /** El QR presencial, si la caja está configurada. */
     private function generarQr(Pedido $pedido): array
     {
         if (! $this->mp->tieneCaja()) {
@@ -173,13 +156,7 @@ class CobroMercadoPago
         }
     }
 
-    /**
-     * Si un intento reusado quedó sin QR, se le agrega ahora.
-     *
-     * Pasa cuando el QR falló la primera vez (MP caído, caja mal configurada)
-     * o cuando el intento se creó antes de que existiera la caja. El link ya
-     * es válido, así que no se crea otro intento: se completa el que hay.
-     */
+    /** Si un intento reusado quedó sin QR, se le agrega ahora. */
     private function completarQr(Pago $pago, Pedido $pedido): Pago
     {
         if ($pago->qr_data || ! $this->mp->tieneCaja()) {
@@ -242,9 +219,7 @@ class CobroMercadoPago
             );
         } catch (CobroImposible $e) {
             // El pago entró pero la venta no se puede cerrar (se quedó sin
-            // stock mientras el cliente pagaba). Queda registrado para poder
-            // devolver la plata a mano: no hay forma automática y correcta de
-            // resolverlo, y perderlo en silencio es peor.
+            // stock mientras el cliente pagaba).
             Log::error('MP: pago aprobado que no se pudo facturar', [
                 'pago_id' => $pago->id,
                 'pedido' => $pago->pedido->codigo,

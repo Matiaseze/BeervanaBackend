@@ -8,19 +8,19 @@ use App\Models\Pedido;
 use App\Services\RegistrarCobro;
 use Illuminate\Http\Request;
 
-/**
- * Pantalla de cobro presencial.
- *
- * Separa los pedidos en dos grupos porque significan cosas distintas para quien
- * atiende: los CONFIRMADOS son clientes que avisaron que vienen a pagar, y los
- * PENDIENTES son pedidos que el cliente dejó armados sin decidir nada todavía.
- * Los dos reservan stock y los dos se pueden cobrar.
- */
+/** Pantalla de cobro presencial. */
 class MostradorController extends Controller
 {
     public function index(Request $request)
     {
         $buscado = trim((string) $request->query('codigo'));
+
+        $datosCola = $this->cola($buscado);
+
+        if ($request->boolean('cola') && $request->ajax()) {
+            return response()->view('admin.partials.cola-mostrador', $datosCola)
+                ->header('Cache-Control', 'no-store');
+        }
 
         $encontrado = $buscado === ''
             ? null
@@ -28,19 +28,26 @@ class MostradorController extends Controller
                 ->where('codigo', strtoupper($buscado))
                 ->first();
 
-        $activos = Pedido::with('items.cerveza', 'user')
-            ->reservando()
-            ->orderBy('expira_en')
-            ->get();
-
         return view('admin.mostrador', [
+            ...$datosCola,
             'buscado' => $buscado,
             'encontrado' => $encontrado,
             'sinResultado' => $buscado !== '' && ! $encontrado,
-            // Los que avisaron que vienen van primero: son los que hay que atender
-            'confirmados' => $activos->where('estado', Pedido::CONFIRMADO),
-            'pendientes' => $activos->where('estado', Pedido::PENDIENTE),
         ]);
+    }
+
+    private function cola(string $buscado): array
+    {
+        $confirmados = Pedido::with('items.cerveza', 'user')
+            ->reservando()
+            ->where('estado', Pedido::CONFIRMADO)
+            ->when($buscado !== '', fn ($query) => $query->where('codigo', '<>', strtoupper($buscado)))
+            ->orderBy('expira_en')
+            ->get();
+
+        return [
+            'confirmados' => $confirmados,
+        ];
     }
 
     /** Registra el cobro: baja el stock y emite la factura. */

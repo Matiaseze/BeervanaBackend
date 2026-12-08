@@ -8,15 +8,7 @@ use App\Models\Factura;
 use App\Models\Pedido;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Cierra la venta de un pedido: descuenta el stock y emite la factura.
- *
- * Existe porque el cobro llega por tres puertas distintas —el mostrador del
- * panel, la API del mostrador y ahora el webhook de Mercado Pago— y las tres
- * tienen que hacer exactamente lo mismo. Cuando la lógica estaba copiada en
- * cada controlador, agregar un estado nuevo significaba acordarse de tocar
- * todas las copias; la que se olvidaba fallaba en silencio.
- */
+/** Cierra la venta de un pedido: descuenta el stock y emite la factura. */
 class RegistrarCobro
 {
     public const EFECTIVO = 'efectivo';
@@ -27,14 +19,6 @@ class RegistrarCobro
      * @param  int|null  $cobradorId   quién atendió; null si lo pagó el cliente solo
      * @param  string    $medioPago    con qué se pagó
      * @param  bool      $idempotente  qué hacer si el pedido ya estaba pagado
-     *
-     * Sobre $idempotente: cobrar dos veces significa cosas distintas según
-     * quién pregunte. Mercado Pago reintenta el mismo aviso varias veces y ahí
-     * el segundo tiene que devolver la factura que ya existe, sin descontar
-     * stock de nuevo. Pero una persona que aprieta "Cobrar" dos veces en el
-     * mostrador necesita que le digan que ese pedido ya estaba cobrado: un
-     * éxito silencioso se lee como "listo, cobré", y nadie cobró nada.
-     *
      * @throws CobroImposible si el pedido no está en condiciones de cobrarse
      */
     public function registrar(
@@ -98,7 +82,7 @@ class RegistrarCobro
                 $pedido->update(['estado' => Pedido::PAGADO, 'expira_en' => null]);
             }
 
-            return Factura::create([
+            $factura = Factura::create([
                 'pedido_id' => $pedido->id,
                 'user_id' => $pedido->user_id,   // a nombre de quién es la factura
                 'cobrado_por' => $cobradorId,    // quién la cobró
@@ -106,6 +90,15 @@ class RegistrarCobro
                 'fecha' => now(),
                 'precio_total' => $pedido->precio_total,
             ]);
+
+            DB::table('avisos_de_pago')->insert([
+                'user_id' => $pedido->user_id,
+                'pedido_id' => $pedido->id,
+                'factura_id' => $factura->id,
+                'created_at' => now(),
+            ]);
+
+            return $factura;
         });
     }
 }

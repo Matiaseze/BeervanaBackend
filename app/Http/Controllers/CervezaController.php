@@ -14,9 +14,7 @@ use Illuminate\Support\Str;
 
 class CervezaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+
     public function index(Request $request)
     {
         $marcas = Marca::orderBy('nombre')->get();
@@ -38,10 +36,6 @@ class CervezaController extends Controller
         return view('cervezas.index', compact('cervezas', 'marcas', 'estilos'));
     }
 
-
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         $marcas = Marca::all();
@@ -50,9 +44,6 @@ class CervezaController extends Controller
         return view('cervezas.create', compact('marcas', 'estilos'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -69,6 +60,8 @@ class CervezaController extends Controller
             'descripcion' => 'nullable|string',
         ]);
 
+        $promocion = $this->validarPromocion($request);
+
         if (!$request->hasFile('imagen')) {
             return back()->withErrors(['imagen' => 'La imagen no se subió correctamente.']);
         }
@@ -80,6 +73,7 @@ class CervezaController extends Controller
         $url = Storage::disk('cloudinary')->url($path);
 
         Cerveza::create([
+            ...$promocion,
             'nombre' => $request->nombre,
             'precio' => $request->precio,
             'marca_id' => $request->marca_id,
@@ -97,17 +91,11 @@ class CervezaController extends Controller
         return redirect()->route('cervezas.index')->with('success', 'Cerveza creada exitosamente');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Cerveza $cerveza)
     {
         return view('cervezas.show', compact('cerveza'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Cerveza $cerveza)
     {
         $marcas = Marca::all();
@@ -116,9 +104,6 @@ class CervezaController extends Controller
         return view('cervezas.edit', compact('cerveza', 'marcas', 'estilos'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Cerveza $cerveza)
     {
         $request->validate([
@@ -134,6 +119,8 @@ class CervezaController extends Controller
             'stock' => 'required|numeric',
             'descripcion' => 'nullable|string',
         ]);
+
+        $promocion = $this->validarPromocion($request);
 
         if ($request->hasFile('imagen')) {
 
@@ -151,15 +138,27 @@ class CervezaController extends Controller
         }
 
         // Actualizar los demás campos
-        $cerveza->fill($request->except('imagen'));
+        $cerveza->fill($request->except(['imagen', 'destacado', 'orden_destacado', 'precio_oferta', 'oferta_desde', 'oferta_hasta']));
+        $cerveza->fill($promocion);
         $cerveza->save();
 
         return redirect()->route('cervezas.index')->with('success', 'Cerveza actualizada exitosamente');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    private function validarPromocion(Request $request): array
+    {
+        $datos = $request->validate([
+            'precio_oferta' => 'nullable|numeric|min:0.01|lt:precio',
+            'oferta_desde' => 'nullable|required_with:precio_oferta|date',
+            'oferta_hasta' => 'nullable|required_with:precio_oferta|date|after:oferta_desde',
+        ]);
+
+        return [
+            'precio_oferta' => $datos['precio_oferta'] ?? null,
+            'oferta_desde' => isset($datos['precio_oferta']) ? $datos['oferta_desde'] : null,
+            'oferta_hasta' => isset($datos['precio_oferta']) ? $datos['oferta_hasta'] : null,
+        ];
+    }
 
     public function destroy(Cerveza $cerveza)
     {

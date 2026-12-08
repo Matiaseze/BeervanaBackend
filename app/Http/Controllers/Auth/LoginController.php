@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
@@ -40,12 +41,31 @@ class LoginController extends Controller
         }
 
         if ($user && $user->esPersonal()) {
+            if ($user->esAdmin()) {
+                Session::flash('mostrar_novedades_admin', true);
+            }
+
             return $user->paginaInicial();
         }
 
         Auth::logout();
         Session::flash('error', 'Acceso denegado. No tenés permisos para entrar al panel.');
         return '/login';
+    }
+
+    protected function authenticated(Request $request, $user)
+    {
+        if ($request->wantsJson()) {
+            return null;
+        }
+
+        if ($user->esAdmin() || ! $user->esPersonal() || $user->estaBloqueado()) {
+            $request->session()->forget('url.intended');
+
+            return redirect($this->redirectTo());
+        }
+
+        return null;
     }
 
     /**

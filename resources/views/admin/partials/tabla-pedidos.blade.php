@@ -12,43 +12,43 @@
 @endphp
 
 @if ($pedidos->isEmpty())
-    <p class="text-muted fst-italic">{{ $vacio }}</p>
+    <p class="cash-empty">{{ $vacio }}</p>
 @else
-    <div class="table-responsive mb-3">
-        <table class="table table-hover align-middle">
+    <div class="table-responsive">
+        <table role="table" class="mobile-records table cash-table align-middle">
             <thead class="table-light">
-                <tr>
-                    <th>Código</th>
-                    <th>Cliente</th>
-                    <th>Productos</th>
-                    <th>Entrega</th>
-                    <th class="text-end">Total</th>
-                    <th>Tiempo restante</th>
-                    <th></th>
+                <tr role="row">
+                    <th scope="col" role="columnheader">Código</th>
+                    <th scope="col" role="columnheader">Cliente</th>
+                    <th scope="col" role="columnheader">Productos</th>
+                    <th scope="col" role="columnheader">Entrega</th>
+                    <th scope="col" role="columnheader" class="text-center">Total</th>
+                    <th scope="col" role="columnheader">Tiempo restante</th>
+                    <th scope="col" role="columnheader"><span class="visually-hidden">Acciones</span></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 @foreach ($pedidos as $pedido)
-                    <tr>
-                        <td style="font-family: monospace; font-weight: bold;">{{ $pedido->codigo }}</td>
-                        <td>{{ $pedido->user->name }}</td>
-                        <td>
+                    <tr role="row">
+                        <td data-label="Código" role="cell" class="fw-bold">{{ $pedido->codigo }}</td>
+                        <td data-label="Cliente" role="cell">{{ $pedido->user->name }}</td>
+                        <td data-label="Productos" role="cell">
                             <small>
                                 @foreach ($pedido->items as $item)
                                     {{ $item->cantidad }}× {{ $item->cerveza->nombre }}@if (! $loop->last)<br>@endif
                                 @endforeach
                             </small>
                         </td>
-                        <td>
+                        <td data-label="Entrega" role="cell">
                             <small>{{ $pedido->metodo_entrega === 'retiro' ? 'Retiro' : 'Envío' }}</small>
                         </td>
-                        <td class="text-end">${{ number_format($pedido->precio_total, 2) }}</td>
-                        <td class="{{ $urgencia($pedido->minutosRestantes()) }}">
+                        <td data-label="Total" role="cell" class="text-end">${{ number_format($pedido->precio_total, 2, ',', '.') }}</td>
+                        <td data-label="Tiempo restante" role="cell" class="{{ $urgencia($pedido->minutosRestantes()) }}">
                             {{ $restante($pedido->minutosRestantes()) }}
                         </td>
-                        <td class="text-end">
+                        <td data-label="Acciones" role="cell" class="text-end">
                             <a href="{{ route('mostrador.index', ['codigo' => $pedido->codigo]) }}"
-                               class="btn btn-sm btn-outline-dark">Abrir</a>
+                               class="btn btn-sm cash-secondary">Ver pedido</a>
                         </td>
                     </tr>
                 @endforeach

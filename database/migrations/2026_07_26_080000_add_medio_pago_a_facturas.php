@@ -6,14 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Con qué se pagó la factura.
- *
- * Hasta ahora todo cobro era presencial y en efectivo, así que no hacía falta
- * distinguir. Con Mercado Pago hay dos caminos que terminan en la misma factura
- * y sin esta columna el arqueo de caja mezclaría la plata que está en el cajón
- * con la que está en la cuenta de MP.
- *
- * Las facturas viejas quedan como 'efectivo': es lo que efectivamente fueron.
+ * Con qué se pagó la factura. Hasta ahora todo cobro era presencial y en
+ * efectivo, así que no hacía falta distinguir.
  */
 return new class extends Migration
 {

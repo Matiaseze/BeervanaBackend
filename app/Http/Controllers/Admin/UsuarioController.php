@@ -8,26 +8,14 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Administración de usuarios.
- *
- * Se listan por separado los clientes (que no entran al panel) del personal
- * (empleados y administradores), porque son dos poblaciones distintas con
- * operaciones distintas: al personal se lo crea, edita y elimina; a los
- * clientes solo se los bloquea.
- *
- * Quién puede hacer qué vive en el modelo User, no acá: la vista necesita las
- * mismas respuestas para decidir qué botones mostrar, y con la regla en un solo
- * lugar no hay forma de que pantalla y backend opinen distinto.
+ * Administración de usuarios. Se listan por separado los clientes (que no
+ * entran al panel) del personal (empleados y administradores), porque son dos
+ * poblaciones distintas con operaciones distintas: al personal se lo crea,
+ * edita y elimina; a los clientes solo se los bloquea.
  */
 class UsuarioController extends Controller
 {
-    /**
-     * Mensajes en castellano para los campos de estas pantallas.
-     *
-     * Van acá y no en lang/es porque la app corre con locale 'en': cambiarlo
-     * traduciría de golpe la validación de todo el panel, que hoy está en
-     * inglés. Esto alcanza para que los modales no mezclen los dos idiomas.
-     */
+    /** Mensajes en castellano para los campos de estas pantallas. */
     private const MENSAJES = [
         'name.required' => 'El nombre es obligatorio.',
         'email.required' => 'El email es obligatorio.',
@@ -55,18 +43,17 @@ class UsuarioController extends Controller
             'buscado' => $buscado,
             'personal' => $filtrar(
                 User::whereIn('rol', User::ROLES_PERSONAL)->withCount('cobros')
-            )->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->get(),
+            )->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->orderBy('id')->paginate(15, ['*'], 'personal_page')->withQueryString(),
             'clientes' => $filtrar(
                 User::where('rol', User::ROL_CLIENTE)
-            )->orderBy('name')->paginate(15)->withQueryString(),
+            )->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
         ]);
     }
 
     /**
-     * Alta de una cuenta de personal.
-     *
-     * El rol se limita a ROLES_PERSONAL: crear un "cliente" desde el panel no
-     * tiene sentido porque los clientes se registran solos en la tienda.
+     * Alta de una cuenta de personal. El rol se limita a ROLES_PERSONAL: crear
+     * un "cliente" desde el panel no tiene sentido porque los clientes se
+     * registran solos en la tienda.
      */
     public function store(Request $request)
     {
@@ -82,12 +69,7 @@ class UsuarioController extends Controller
         return back()->with('exito', "Se creó la cuenta de {$usuario->name} como {$usuario->rol}.");
     }
 
-    /**
-     * Cambia nombre, email y (opcionalmente) contraseña.
-     *
-     * El rol no se toca acá: tiene su propia acción porque las reglas de quién
-     * puede cambiarlo son distintas de las de editar los datos.
-     */
+    /** Cambia nombre, email y (opcionalmente) contraseña. */
     public function update(Request $request, User $usuario)
     {
         $quienEdita = $request->user();

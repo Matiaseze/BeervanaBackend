@@ -5,16 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Marca al administrador cuyo rol nadie puede tocar.
- *
- * Va como columna y no como una constante con el email en el código: si el día
- * de mañana esa cuenta cambia de dirección, una comparación por string movería
- * la protección de lugar en silencio. Acá la marca viaja con la fila.
- *
- * Además garantiza que siempre quede al menos un admin: como su rol es
- * inmutable, no hay forma de quedarse sin nadie que administre el sistema.
- */
+/** Marca al administrador cuyo rol nadie puede tocar. */
 return new class extends Migration
 {
     public function up(): void

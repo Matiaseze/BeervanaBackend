@@ -2,17 +2,18 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\TipoFermentacionController;
 use App\Http\Controllers\EstiloController;
 use App\Http\Controllers\CervezaController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DestacadasHomeController;
 use App\Http\Controllers\Admin\MostradorController;
 use App\Http\Controllers\Admin\CobroMercadoPagoController;
 use App\Http\Controllers\Admin\MisCobrosTotalesController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Admin\PerfilController;
+use App\Http\Controllers\Admin\ConfiguracionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\CheckoutSimuladoController;
@@ -84,6 +85,16 @@ Route::middleware(['auth', 'personal'])->group(function () {
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
 
+    Route::get('/administracion/novedades', [\App\Http\Controllers\Admin\NovedadesController::class, 'index'])
+        ->name('admin.novedades.index');
+    Route::post('/administracion/novedades/{tipo}/{pedido}/leer', [\App\Http\Controllers\Admin\NovedadesController::class, 'leer'])
+        ->whereIn('tipo', ['pedido', 'pedido_pendiente', 'acreditado', 'revision'])->whereNumber('pedido')->name('admin.novedades.leer');
+
+    // El costo del envío lo fija el negocio, no quien atiende: va en 'admin'
+    // y no en 'personal' porque un empleado cobra pero no cambia precios.
+    Route::get('/administracion/envio', [ConfiguracionController::class, 'edit'])->name('admin.envio.edit');
+    Route::put('/administracion/envio', [ConfiguracionController::class, 'update'])->name('admin.envio.update');
+
     // Manejar roles es cosa de administradores: va en el grupo 'admin' y no
     // en 'personal', porque un empleado cobra pero no reparte permisos.
     Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
@@ -93,11 +104,12 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/usuarios/{usuario}/bloquear', [UsuarioController::class, 'bloquear'])->name('usuarios.bloquear');
     Route::post('/usuarios/{usuario}/desbloquear', [UsuarioController::class, 'desbloquear'])->name('usuarios.desbloquear');
     Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy'])->name('usuarios.destroy');
-    Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::resource('marcas', MarcaController::class);
     Route::resource('tipo-fermentaciones', TipoFermentacionController::class)
         ->parameters(['tipo-fermentaciones' => 'tipoFermentacion']);
     Route::resource('estilos', EstiloController::class);
+    Route::get('cervezas/destacadas', [DestacadasHomeController::class, 'index'])->name('cervezas.destacadas.index');
+    Route::put('cervezas/destacadas', [DestacadasHomeController::class, 'update'])->name('cervezas.destacadas.update');
     Route::resource('cervezas', CervezaController::class)->parameters([
         'cervezas' => 'cerveza',
     ]);

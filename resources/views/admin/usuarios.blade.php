@@ -12,11 +12,12 @@
 @endphp
 
 @section('content')
-<div class="container-fluid py-4">
+<link rel="stylesheet" href="{{ asset('assets/css/admin-users.css') }}">
+<div class="users-page">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
         <div>
-            <h1 class="h3 mb-1">Usuarios</h1>
-            <p class="text-muted mb-0">Clientes y personal con acceso al panel.</p>
+            <h1 class="titulo-panel mb-1">Usuarios</h1>
+            <p class="text-muted mb-0">Clientes y personal de Beervana.</p>
         </div>
         <button type="button" class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#modal-crear">
             <i class="fas fa-user-plus me-1"></i> Agregar usuario
@@ -30,17 +31,17 @@
         <div class="alert alert-danger mt-3">{{ session('error') }}</div>
     @endif
 
-    <form method="GET" action="{{ route('usuarios.index') }}" class="row g-2 align-items-end mb-4 mt-2">
-        <div class="col-md-4">
-            <label for="q" class="form-label">Buscar por nombre o email</label>
+    <form method="GET" action="{{ route('usuarios.index') }}" class="users-search">
+        <div class="users-search-field">
+            <label for="q" class="form-label">Buscar por nombre o correo</label>
             <input type="text" name="q" id="q" value="{{ $buscado }}" class="form-control"
-                   placeholder="matías / matias@..." autocomplete="off">
+                   placeholder="Nombre o correo electrónico" autocomplete="off">
         </div>
-        <div class="col-md-2">
+        <div class="users-search-button">
             <button class="btn btn-dark w-100" type="submit">Buscar</button>
         </div>
         @if ($buscado !== '')
-            <div class="col-md-2">
+            <div class="users-search-button">
                 <a href="{{ route('usuarios.index') }}" class="btn btn-outline-secondary w-100">Limpiar</a>
             </div>
         @endif
@@ -48,25 +49,23 @@
 
     {{-- ── Personal: los que entran al panel ──────────────────────────────── --}}
     <h2 class="h5">
-        Personal <span class="badge bg-dark">{{ $personal->count() }}</span>
+        Personal <span class="badge bg-dark">{{ $personal->total() }}</span>
     </h2>
     <p class="text-muted small">
-        Empleados y administradores. Un empleado solo ve el mostrador y sus cobros;
-        un administrador además maneja el catálogo y los roles.
+        Empleados y administradores con acceso al panel.
     </p>
 
     @if ($personal->isEmpty())
         <p class="text-muted fst-italic">No hay resultados.</p>
     @else
         <div class="table-responsive mb-5">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
+            <table class="table table-striped table-custom align-middle users-table">
+                <thead >
                     <tr>
-                        <th>Nombre</th>
-                        <th>Email</th>
+                        <th scope="col">Usuario</th>
                         <th>Rol actual</th>
-                        <th style="width: 230px;">Cambiar rol</th>
-                        <th style="width: 190px;">Acciones</th>
+                        <th class="users-role-column">Cambiar rol</th>
+                        <th class="users-actions-column">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -78,8 +77,9 @@
                             $motivoEliminar = $yo->motivoNoPuedeEliminar($usuario);
                         @endphp
                         <tr @class(['table-warning' => $usuario->estaBloqueado()])>
-                            <td>
-                                {{ $usuario->name }}
+                            <td data-label="Usuario" class="users-identity">
+                                <strong>{{ $usuario->name }}</strong>
+                                <small class="users-email">{{ $usuario->email }}</small>
                                 @if ($usuario->esSuperAdmin())
                                     <span class="badge bg-warning text-dark ms-1">Super admin</span>
                                 @endif
@@ -96,13 +96,12 @@
                                     <div class="text-muted small">{{ $usuario->cobros_count }} cobro(s) registrado(s)</div>
                                 @endif
                             </td>
-                            <td><small>{{ $usuario->email }}</small></td>
-                            <td>
+                            <td data-label="Rol actual">
                                 <span class="badge {{ $etiquetaRol[$usuario->rol]['clase'] }}">
                                     {{ $etiquetaRol[$usuario->rol]['texto'] }}
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Cambiar rol">
                                 @if ($motivoRol)
                                     {{-- El selector no aparece siquiera: el backend igual lo
                                          rechaza, pero ofrecer algo que va a fallar confunde. --}}
@@ -111,12 +110,12 @@
                                     @include('admin.partials.form-rol', ['usuario' => $usuario])
                                 @endif
                             </td>
-                            <td>
-                                <div class="d-flex flex-wrap gap-1">
+                            <td data-label="Acciones">
+                                <div class="users-actions">
                                     @unless ($motivoEditar)
                                         <button type="button" class="btn btn-sm btn-outline-secondary"
                                                 data-bs-toggle="modal" data-bs-target="#modal-editar-{{ $usuario->id }}"
-                                                title="Editar datos de {{ $usuario->name }}">
+                                                aria-label="Editar datos de {{ $usuario->name }}" title="Editar datos de {{ $usuario->name }}">
                                             <i class="fas fa-pen"></i>
                                         </button>
                                     @endunless
@@ -129,19 +128,18 @@
                                         {{-- Se muestra apagado y con el motivo al pasar el mouse:
                                              si el botón desapareciera quedaría la duda de si existe. --}}
                                         <button type="button" class="btn btn-sm btn-outline-danger" disabled
-                                                title="{{ $motivoEliminar }}">
+                                                aria-label="Eliminar cuenta: {{ $motivoEliminar }}" title="{{ $motivoEliminar }}">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     @else
-                                        <form method="POST" action="{{ route('usuarios.destroy', $usuario) }}"
-                                              onsubmit="return confirm('Se va a eliminar la cuenta de {{ $usuario->name }}. Esto no se puede deshacer. ¿Seguir?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                    title="Eliminar cuenta">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
+                                        <button type="button" class="btn btn-sm btn-outline-danger users-action"
+                                            data-bs-toggle="modal" data-bs-target="#modal-accion-usuario"
+                                            data-user-action="eliminar" data-user-name="{{ $usuario->name }}"
+    data-user-email="{{ $usuario->email }}" data-user-role="{{ ['admin' => 'Administrador', 'empleado' => 'Empleado', 'cliente' => 'Cliente'][$usuario->rol] ?? $usuario->rol }}"
+                                            data-action-url="{{ route('usuarios.destroy', $usuario) }}"
+                                            aria-label="Eliminar cuenta de {{ $usuario->name }}" title="Eliminar cuenta">
+                                            <i class="fas fa-trash" aria-hidden="true"></i>
+                                        </button>
                                     @endif
                                 </div>
 
@@ -154,6 +152,7 @@
                 </tbody>
             </table>
         </div>
+        {{ $personal->links() }}
     @endif
 
     {{-- ── Clientes: sin acceso al panel ──────────────────────────────────── --}}
@@ -161,33 +160,29 @@
         Clientes <span class="badge bg-secondary">{{ $clientes->total() }}</span>
     </h2>
     <p class="text-muted small">
-        Se registran solos desde la tienda y no cambian de rol: para que alguien atienda el
-        local hay que crearle una cuenta de personal. Tampoco se eliminan, porque sus pedidos
-        y facturas son ventas reales; si hay que cortarles el acceso, se bloquean.
+        Cuentas de la tienda. Podés bloquear su acceso sin eliminar su historial.
     </p>
 
     @if ($clientes->isEmpty())
         <p class="text-muted fst-italic">No hay resultados.</p>
     @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
+            <table class="table table-striped table-custom align-middle users-table">
+                <thead >
                     <tr>
-                        <th>Nombre</th>
-                        <th>Email</th>
+                        <th scope="col">Usuario</th>
                         <th>Registrado</th>
                         <th>Estado</th>
-                        <th style="width: 170px;">Acciones</th>
+                        <th class="users-actions-column">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($clientes as $usuario)
                         @php $motivoBloquear = $yo->motivoNoPuedeBloquear($usuario); @endphp
                         <tr @class(['table-warning' => $usuario->estaBloqueado()])>
-                            <td>{{ $usuario->name }}</td>
-                            <td><small>{{ $usuario->email }}</small></td>
-                            <td><small>{{ $usuario->created_at?->format('d/m/Y') }}</small></td>
-                            <td>
+                            <td data-label="Usuario" class="users-identity"><strong>{{ $usuario->name }}</strong><small class="users-email">{{ $usuario->email }}</small></td>
+                            <td data-label="Registrado"><small>{{ $usuario->created_at?->format('d/m/Y') }}</small></td>
+                            <td data-label="Estado">
                                 @if ($usuario->estaBloqueado())
                                     <span class="badge bg-danger">Bloqueado</span>
                                     <div class="text-muted small">
@@ -197,7 +192,7 @@
                                     <span class="badge bg-success">Activo</span>
                                 @endif
                             </td>
-                            <td>
+                            <td data-label="Acciones">
                                 @if ($motivoBloquear)
                                     <small class="text-muted fst-italic">{{ $motivoBloquear }}</small>
                                 @else
@@ -219,6 +214,7 @@
      inválido y el navegador lo saca de la tabla por su cuenta, con lo que el
      modal termina en cualquier lado. --}}
 @include('admin.partials.modal-usuario', ['modo' => 'crear', 'usuario' => null])
+@include('admin.partials.modal-accion-usuario')
 
 @foreach ($personal as $usuario)
     @unless ($yo->motivoNoPuedeEditar($usuario))
@@ -230,8 +226,10 @@
     // Si la validación falló, la respuesta fue un redirect y el modal quedó
     // cerrado con los errores adentro. Se reabre el que corresponde para que la
     // persona vea qué campo corregir en vez de una pantalla sin explicación.
-    document.querySelectorAll('.modal[data-abrir="1"]').forEach(function (el) {
-        new bootstrap.Modal(el).show();
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.users-modal[data-abrir="1"]').forEach(function (el) {
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        });
     });
 </script>
 @endsection

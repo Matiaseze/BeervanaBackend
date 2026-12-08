@@ -6,18 +6,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Un usuario debe tener un solo carrito.
- *
- * CarritoController usa Carrito::firstOrCreate(['user_id' => ...]), que sin
- * restricción de unicidad inserta dos filas si dos requests llegan en paralelo.
- * Pasó de verdad: el CartProvider duplicado del frontend disparaba dos
- * GET /carrito simultáneos y quedaron usuarios con dos carritos. Cuál devuelve
- * first() después es indeterminado, así que "ver" y "vaciar" pueden apuntar a
- * filas distintas.
- *
- * OJO: el up() borra los carritos duplicados que ya existan. Se conserva el que
- * tenga ítems (o el más viejo si ninguno los tiene); el resto se elimina, y
- * carrito_items cae por la foreign key en cascada.
+ * Un usuario debe tener un solo carrito. CarritoController usa
+ * Carrito::firstOrCreate(['user_id' => ...]), que sin restricción de unicidad
+ * inserta dos filas si dos requests llegan en paralelo.
  */
 return new class extends Migration
 {

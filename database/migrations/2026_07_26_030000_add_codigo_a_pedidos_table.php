@@ -5,17 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Código corto para identificar el pedido en el mostrador.
- *
- * El id numérico no sirve para eso: es secuencial y adivinable, así que
- * cualquiera podría pedir que le cobren "el pedido 42". El código es aleatorio
- * y lo trae impreso el cliente en su comprobante; el cajero lo busca por ahí y
- * ve exactamente qué pedido está por cobrar y a nombre de quién.
- *
- * Se evitan los caracteres que se confunden al dictarlos o tipearlos
- * (0/O, 1/I/L) porque este código se lee en voz alta.
- */
+/** Código corto para identificar el pedido en el mostrador. */
 return new class extends Migration
 {
     public function up(): void

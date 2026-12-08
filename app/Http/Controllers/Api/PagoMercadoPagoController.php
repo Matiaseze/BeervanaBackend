@@ -11,13 +11,7 @@ use App\Services\MercadoPago;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Pago por Mercado Pago iniciado por el cliente desde la tienda.
- *
- * El cliente nunca ve el id interno del pedido: todo va por el código (BV-XXXXXX),
- * igual que el resto de la API, para que no se pueda recorrer pedidos ajenos
- * cambiando un número en la URL.
- */
+/** Pago por Mercado Pago iniciado por el cliente desde la tienda. */
 class PagoMercadoPagoController extends Controller
 {
     public function __construct(private CobroMercadoPago $cobro, private MercadoPago $mp)
@@ -52,18 +46,11 @@ class PagoMercadoPagoController extends Controller
 
         return response()->json([
             'init_point' => $pago->init_point,
-            'pago' => $this->comoJson($pago),
+            'pago' => $pago->datosCheckout(),
         ], 201);
     }
 
-    /**
-     * Estado del pago, consultándole a Mercado Pago.
-     *
-     * El frontend lo llama al volver del checkout: el webhook puede no haber
-     * llegado todavía (o no existir, si se está corriendo en local), y sin esto
-     * el cliente vuelve a una pantalla que sigue diciendo "pendiente" aunque
-     * acabe de pagar.
-     */
+    /** Estado del pago, consultándole a Mercado Pago. */
     public function estado(Request $request, string $codigo)
     {
         $pedido = $this->pedidoDelUsuario($request, $codigo);
@@ -78,7 +65,7 @@ class PagoMercadoPagoController extends Controller
         $pedido = $pedido->fresh();
 
         return response()->json([
-            'pago' => $this->comoJson($pago),
+            'pago' => $pago->datosCheckout(),
             'pedido_estado' => $pedido->estado,
             // Va acá para que el frontend pueda llevar al comprobante apenas se
             // acredita, sin tener que pedir el historial entero y buscarla.
@@ -95,21 +82,5 @@ class PagoMercadoPagoController extends Controller
             ->where('codigo', $codigo)
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
-    }
-
-    /** Solo lo que el frontend necesita: nada de ids internos ni del token. */
-    private function comoJson(\App\Models\Pago $pago): array
-    {
-        return [
-            'estado' => $pago->estado,
-            'detalle' => $pago->detalle_estado,
-            'monto' => $pago->monto,
-            'init_point' => $pago->init_point,
-            // La trama del QR presencial. Va al frontend para que la dibuje
-            // quien esté en una computadora: desde el celular no sirve, porque
-            // nadie puede escanear su propia pantalla.
-            'qr_data' => $pago->qr_data,
-            'pagado_en' => $pago->pagado_en,
-        ];
     }
 }

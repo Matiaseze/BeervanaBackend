@@ -5,7 +5,9 @@
      degradar a alguien a cliente lo sacaría de este listado sin poder volver
      (los clientes no se promueven). Para dar de baja a alguien del personal
      están bloquear y eliminar, que dicen lo que hacen. --}}
-<form method="POST" action="{{ route('usuarios.rol', $usuario) }}" class="d-flex gap-1">
+<form method="POST" action="{{ route('usuarios.rol', $usuario) }}" class="d-flex gap-1" data-confirm-title="Cambiar rol"
+    data-confirm-message="¿Cambiar el rol de {{ $usuario->name }}?"
+    data-confirm-button="Guardar cambio">
     @csrf
     @method('PATCH')
 
@@ -15,8 +17,7 @@
         @endforeach
     </select>
 
-    <button type="submit" class="btn btn-sm btn-outline-dark text-nowrap"
-            onclick="return confirm('¿Cambiar el rol de {{ $usuario->name }}?')">
+    <button type="submit" class="btn btn-sm btn-outline-dark text-nowrap">
         Guardar
     </button>
 </form>

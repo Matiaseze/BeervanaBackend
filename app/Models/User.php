@@ -23,14 +23,7 @@ class User extends Authenticatable
 
     public const ROLES = [self::ROL_CLIENTE, self::ROL_EMPLEADO, self::ROL_ADMIN];
 
-    /**
-     * Los únicos roles que se reparten desde el panel.
-     *
-     * Un cliente no se promueve: para trabajar en el local hay que tener una
-     * cuenta dada de alta por un administrador. Si alcanzara con promover a
-     * cualquiera que se registró, el acceso al mostrador quedaría a un click de
-     * distancia de una cuenta que nadie verificó.
-     */
+    /** Los únicos roles que se reparten desde el panel: un cliente no se promueve. */
     public const ROLES_PERSONAL = [self::ROL_EMPLEADO, self::ROL_ADMIN];
 
     protected $fillable = [
@@ -39,10 +32,9 @@ class User extends Authenticatable
         'password',
         'rol',
         'super_admin',
-        // bloqueado_en NO va acá a propósito: se escribe con forceFill desde
-        // bloquear()/desbloquear(), que son las dos únicas puertas. Fuera del
-        // fillable, ningún update() masivo puede desbloquear a alguien por
-        // arrastrar un campo de más en el request.
+        'google_id',
+        // bloqueado_en queda afuera a propósito: se escribe con forceFill desde
+        // bloquear() y desbloquear().
     ];
 
     // ── Relaciones ───────────────────────────────────────────────────────────
@@ -78,21 +70,14 @@ class User extends Authenticatable
         return $this->rol === self::ROL_CLIENTE;
     }
 
-    /**
-     * Adónde mandar a esta persona cuando entra al panel.
-     *
-     * Existe para que haya una sola respuesta: la usan el login, el middleware
-     * de admin y el redirect de "ya estás logueado". Cuando cada uno tenía la
-     * suya, un empleado terminaba en /home (que es solo para admins), de ahí lo
-     * rebotaban a /login, y /login lo devolvía a /home: bucle infinito.
-     */
+    /** Adónde mandar a esta persona cuando entra al panel. */
     public function paginaInicial(): string
     {
         if ($this->esAdmin()) {
-            return route('home');
+            return route('admin.dashboard');
         }
 
-        // El empleado no tiene dashboard: su pantalla de trabajo es el mostrador
+        // El empleado no tiene dashboard: su pantalla de trabajo es el mostrador.
         return route('mostrador.index');
     }
 
@@ -109,13 +94,7 @@ class User extends Authenticatable
         return $this->bloqueado_en !== null;
     }
 
-    /**
-     * Baja lógica: la cuenta queda, pero no puede volver a entrar.
-     *
-     * Los tokens se borran en el mismo movimiento. Sin eso el bloqueo no haría
-     * nada hasta que la persona cerrara sesión por su cuenta: el token de
-     * Sanctum ya emitido seguiría sirviendo para comprar y pagar.
-     */
+    /** Baja lógica: la cuenta queda, pero no puede volver a entrar. */
     public function bloquear(): void
     {
         $this->forceFill(['bloqueado_en' => now()])->save();
@@ -130,28 +109,13 @@ class User extends Authenticatable
     // ── Permisos ─────────────────────────────────────────────────────────────
     //
     // Cada permiso se define una sola vez, como el motivo por el que NO se
-    // puede. El booleano se deriva de ahí. Con dos implementaciones paralelas
-    // (una para decidir y otra para el cartelito) es cuestión de tiempo que
-    // digan cosas distintas.
+    // puede. El booleano se deriva de ahí.
 
     public function puedeCambiarRolDe(self $otro): bool
     {
         return $this->motivoNoPuedeCambiarRol($otro) === null;
     }
 
-    /**
-     * Reglas:
-     *   - Solo los administradores reparten roles. Un empleado cobra, no
-     *     administra permisos.
-     *   - Al super admin no lo toca nadie. Es lo que evita que alguien se quede
-     *     con el sistema degradando al resto.
-     *   - Nadie cambia su propio rol: degradarse es un tiro en el pie y el
-     *     mensaje de error es más claro que la consecuencia.
-     *   - Los clientes no entran en el reparto: el personal se da de alta.
-     *
-     * Un empleado promovido a administrador queda con los mismos permisos que
-     * cualquier otro: puede cambiarle el rol a otros admins, salvo al super.
-     */
     public function motivoNoPuedeCambiarRol(self $otro): ?string
     {
         if ($otro->esSuperAdmin()) {
@@ -178,17 +142,10 @@ class User extends Authenticatable
         return $this->motivoNoPuedeEditar($otro) === null;
     }
 
-    /**
-     * Editar nombre, email y contraseña.
-     *
-     * Al super admin solo lo edita él mismo. Cambiarle el email o la clave es
-     * quedarse con su cuenta, así que protegerle el rol y dejar abierto esto
-     * sería una puerta de atrás a la misma habitación.
-     */
     public function motivoNoPuedeEditar(self $otro): ?string
     {
         if ($this->id === $otro->id) {
-            return null; // Los datos propios se editan desde el perfil
+            return null; // Los datos propios se editan desde el perfil.
         }
 
         if (! $this->esAdmin()) {
@@ -229,19 +186,7 @@ class User extends Authenticatable
         return $this->motivoNoPuedeEliminar($otro) === null;
     }
 
-    /**
-     * Borrado real de la fila. Es la operación más restringida del panel:
-     *
-     *   - Solo el super admin. Es irreversible y no deja rastro.
-     *   - A los administradores no se los borra: primero se los degrada a
-     *     empleado. Obliga a dos pasos deliberados en vez de uno.
-     *   - A los clientes tampoco: se bloquean. Sus pedidos y facturas están con
-     *     onDelete cascade, así que borrarlos se llevaría puesta la historia de
-     *     ventas reales.
-     *   - Tampoco a quien haya cobrado alguna vez: la factura guarda quién
-     *     atendió, y ese dato es medio arqueo de caja. Para esos casos está el
-     *     bloqueo, que corta el acceso sin borrar el historial.
-     */
+    /** Borrado real de la fila: la operación más restringida del panel. */
     public function motivoNoPuedeEliminar(self $otro): ?string
     {
         if ($this->id === $otro->id) {

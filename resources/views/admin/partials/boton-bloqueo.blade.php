@@ -1,23 +1,12 @@
-{{-- Bloquear o desbloquear una cuenta. Espera: $usuario.
-     Solo se incluye cuando quien mira tiene permiso.
-
-     El confirm no es adorno: bloquear le borra los tokens a la persona, así que
-     si está comprando en ese momento se queda sin sesión de golpe. --}}
-@if ($usuario->estaBloqueado())
-    <form method="POST" action="{{ route('usuarios.desbloquear', $usuario) }}">
-        @csrf
-        <button type="submit" class="btn btn-sm btn-outline-success text-nowrap"
-                title="Devolverle el acceso a {{ $usuario->name }}">
-            <i class="fas fa-lock-open"></i> Desbloquear
-        </button>
-    </form>
-@else
-    <form method="POST" action="{{ route('usuarios.bloquear', $usuario) }}"
-          onsubmit="return confirm('{{ $usuario->name }} no va a poder iniciar sesión ni pagar. Se le cierran las sesiones abiertas. ¿Bloquear?')">
-        @csrf
-        <button type="submit" class="btn btn-sm btn-outline-warning text-nowrap"
-                title="Impedir que {{ $usuario->name }} inicie sesión">
-            <i class="fas fa-lock"></i> Bloquear
-        </button>
-    </form>
-@endif
+@php $desbloquear = $usuario->estaBloqueado(); @endphp
+<button type="button"
+    class="btn btn-sm users-action {{ $desbloquear ? 'btn-outline-success' : 'btn-outline-danger' }}"
+    data-bs-toggle="modal" data-bs-target="#modal-accion-usuario"
+    data-user-action="{{ $desbloquear ? 'desbloquear' : 'bloquear' }}"
+    data-user-name="{{ $usuario->name }}"
+    data-user-email="{{ $usuario->email }}" data-user-role="{{ ['admin' => 'Administrador', 'empleado' => 'Empleado', 'cliente' => 'Cliente'][$usuario->rol] ?? $usuario->rol }}"
+    data-action-url="{{ route($desbloquear ? 'usuarios.desbloquear' : 'usuarios.bloquear', $usuario) }}"
+    title="{{ $desbloquear ? 'Desbloquear' : 'Bloquear' }} a {{ $usuario->name }}"
+    aria-label="{{ $desbloquear ? 'Desbloquear' : 'Bloquear' }} a {{ $usuario->name }}">
+    <i class="fas {{ $desbloquear ? 'fa-lock-open' : 'fa-ban' }}" aria-hidden="true"></i>
+</button>

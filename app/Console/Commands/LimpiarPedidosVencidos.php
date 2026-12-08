@@ -5,17 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Pedido;
 use Illuminate\Console\Command;
 
-/**
- * Marca como vencidos los pedidos pendientes cuya reserva ya caducó.
- *
- * Es higiene, NO corrección: la disponibilidad ya ignora las reservas vencidas
- * por la condición sobre expira_en, así que la app funciona bien aunque este
- * comando no corra nunca. Existe para que la tabla refleje la realidad y para
- * que el listado de pedidos no dependa de recalcular el estado en cada lectura.
- *
- * En Vercel no hay scheduler, así que se corre a mano:
- *   docker compose exec backend php artisan pedidos:limpiar
- */
+/** Marca como vencidos los pedidos pendientes cuya reserva ya caducó. */
 class LimpiarPedidosVencidos extends Command
 {
     protected $signature = 'pedidos:limpiar';

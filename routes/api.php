@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AvisoDePagoController;
 use App\Http\Controllers\Api\FacturaController;
 use App\Http\Controllers\Api\CarritoController;
 use App\Http\Controllers\Api\CervezaController;
@@ -16,14 +17,13 @@ use App\Http\Controllers\WebhookMercadoPagoController;
 
 
 
-// Mercado Pago avisa por acá el resultado de un pago. Va sin auth porque quien
-// llama es MP, no una persona. El controlador nunca le cree al estado que trae
-// el aviso: toma el id y le pregunta a MP.
+// Va sin auth porque quien llama es Mercado Pago, no una persona.
 Route::post('/webhooks/mercadopago', WebhookMercadoPagoController::class);
 
 // Auth
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/auth/google', [AuthController::class, 'google']);
 
 //para filtros
 Route::get('/marcas', [MarcaController::class, 'index']);
@@ -31,18 +31,29 @@ Route::get('/estilos', [EstiloController::class, 'index']);
 
 // Costo del envío, para que el carrito no lo tenga hardcodeado
 Route::get('/costo-envio', [ConfiguracionController::class, 'envio']);
+Route::get('/home', \App\Http\Controllers\Api\HomeController::class);
 
+Route::get('/cervezas', [CervezaController::class, 'index']);
+Route::get('/cervezas/{id}', [CervezaController::class, 'show'])->whereNumber('id');
 // Rutas protegidas
 // no.bloqueado va acá y no en cada ruta: una cuenta bloqueada no tiene que
 // poder hacer nada, ni comprar ni mirar su carrito.
 Route::middleware(['auth:sanctum', 'no.bloqueado'])->group(function () {
+    Route::get('/mis-datos', function (Request $request) {
+        return response()->json($request->user()->only(['name', 'email']))
+            ->header('Cache-Control', 'private, no-store');
+    });
+
+    Route::get('/avisos-de-pago', [AvisoDePagoController::class, 'index']);
+    Route::patch('/avisos-de-pago/{id}/leer', [AvisoDePagoController::class, 'leer'])->whereNumber('id');
+
 
     // 📦 Carrito de compras (usuario común)
-    Route::get('/cervezas', [CervezaController::class, 'index']);
+    
     Route::get('/carrito', [CarritoController::class, 'ver']);
     Route::post('/carrito/agregar', [CarritoController::class, 'agregar']);
     Route::delete('/carrito/quitar/{cerveza}', [CarritoController::class, 'quitar']);
-    // 🧾 Pedidos: comprar reserva stock, pagar emite la factura
+    // Pedidos: al elegir un medio de pago se reserva el stock.
     Route::get('/pedidos', [PedidoController::class, 'index']);
     // {codigo} y no {id}: el id es secuencial y se puede recorrer a mano
     Route::get('/pedidos/{codigo}', [PedidoController::class, 'show']);
@@ -69,7 +80,5 @@ Route::middleware(['auth:sanctum', 'no.bloqueado'])->group(function () {
     Route::post('/carrito/sincronizar', [CarritoController::class, 'sincronizar']);
     Route::post('/carrito/limpiar', [CarritoController::class, 'vaciar']);
     
-
-    // 🔓 Logout
     Route::post('/logout', [AuthController::class, 'logout']);
 });
