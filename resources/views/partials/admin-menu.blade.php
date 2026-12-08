@@ -10,6 +10,7 @@
         ['tipo-fermentaciones.index', 'tipo-fermentaciones.*', 'fa-flask', 'Fermentaciones'],
         ['estilos.index', 'estilos.*', 'fa-tags', 'Estilos'],
         ['usuarios.index', 'usuarios.*', 'fa-users', 'Usuarios'],
+        ['admin.envio.edit', 'admin.envio.*', 'fa-truck', 'Envío'],
     ];
 @endphp
 <nav class="admin-menu" aria-label="Secciones del panel">

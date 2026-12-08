@@ -33,8 +33,12 @@ class Pedido extends Model
     public const METODOS_ENTREGA = [self::ENTREGA_ENVIO, self::ENTREGA_RETIRO];
 
     /**
-     * Costo del envío a domicilio. Única fuente de verdad: el frontend lo
-     * consulta por GET /my_api/costo-envio en vez de tener su propia copia.
+     * Costo del envío a domicilio cuando todavía no se configuró ninguno.
+     *
+     * El valor que se cobra lo guarda Configuracion y lo edita el
+     * administrador desde el panel; esta constante es su default. Sigue
+     * habiendo una sola fuente de verdad: el frontend consulta el valor
+     * vigente por GET /my_api/costo-envio en vez de tener su propia copia.
      */
     public const COSTO_ENVIO = 200.00;
 
@@ -101,7 +105,7 @@ class Pedido extends Model
     /** Cuánto se cobra de envío según el método elegido. */
     public static function costoEnvioPara(string $metodoEntrega): float
     {
-        return $metodoEntrega === self::ENTREGA_RETIRO ? 0.0 : self::COSTO_ENVIO;
+        return $metodoEntrega === self::ENTREGA_RETIRO ? 0.0 : Configuracion::costoEnvio();
     }
 
     /**

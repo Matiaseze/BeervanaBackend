@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\CobroMercadoPagoController;
 use App\Http\Controllers\Admin\MisCobrosTotalesController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Admin\PerfilController;
+use App\Http\Controllers\Admin\ConfiguracionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\CheckoutSimuladoController;
@@ -88,6 +89,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
         ->name('admin.novedades.index');
     Route::post('/administracion/novedades/{tipo}/{pedido}/leer', [\App\Http\Controllers\Admin\NovedadesController::class, 'leer'])
         ->whereIn('tipo', ['pedido', 'pedido_pendiente', 'acreditado', 'revision'])->whereNumber('pedido')->name('admin.novedades.leer');
+
+    // El costo del envío lo fija el negocio, no quien atiende: va en 'admin'
+    // y no en 'personal' porque un empleado cobra pero no cambia precios.
+    Route::get('/administracion/envio', [ConfiguracionController::class, 'edit'])->name('admin.envio.edit');
+    Route::put('/administracion/envio', [ConfiguracionController::class, 'update'])->name('admin.envio.update');
 
     // Manejar roles es cosa de administradores: va en el grupo 'admin' y no
     // en 'personal', porque un empleado cobra pero no reparte permisos.

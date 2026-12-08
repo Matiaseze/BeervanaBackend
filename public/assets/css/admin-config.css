@@ -1,0 +1,29 @@
+/* Páginas de configuración del panel: un formulario corto, angosto y solo. */
+.config-page { max-width: 640px; min-width: 0; }
+.config-page h1, .config-page h2 { font-family: 'Bebas Neue', 'Arial Narrow', Arial, sans-serif; font-weight: 400; letter-spacing: .03em; }
+.config-page h1 { font-size: clamp(32px, 3vw, 42px); margin: 0 0 6px; }
+.config-subtitle, .config-help { color: #675547; }
+.config-subtitle { margin-bottom: 24px; }
+.config-help { font-size: 13px; margin: 10px 0 0; }
+.config-box { background: #FFFAF2; border: 1px solid #D9C8B2; border-radius: 10px; padding: 24px; }
+.config-box h2 { margin: -24px -24px 20px; padding: 14px 24px; background: #F3EADC; border-bottom: 1px solid #D9C8B2; border-radius: 10px 10px 0 0; font-size: 26px; }
+.config-page .form-label { font-weight: 600; }
+.config-page .form-control, .config-page .input-group-text { border-color: #D9C8B2; min-height: 44px; }
+.config-page .form-control { background: #fffdf9; }
+/* El ancho se acota en el input-group y no en el input: admin-responsive.css
+   le impone max-width:100% a todo input del panel con más especificidad. */
+.config-page .input-group { max-width: 240px; }
+.config-page .input-group-text { background: #F3EADC; color: #675547; }
+.config-page .form-control:focus { border-color: #8A5427; box-shadow: 0 0 0 3px rgb(138 84 39 / 15%); z-index: 0; }
+/* Después del borde propio: si no, el de Bootstrap para el campo con
+   error queda pisado y el input no se distingue del válido. */
+.config-page .form-control.is-invalid { border-color: #A13E35; }
+.beervana-admin .config-primary { color: #342820; background: #F0AD32; border: 1px solid #E3A027; min-height: 44px; padding: 10px 18px; font-weight: 650; }
+.beervana-admin .config-primary:hover { background: #E3A027; color: #342820; }
+.config-actions { display: flex; justify-content: flex-end; margin-top: 26px; }
+@container admin-page (max-width: 600px) {
+    .config-box { padding: 18px; }
+    .config-box h2 { margin: -18px -18px 18px; padding: 12px 18px; }
+    .config-page .input-group { max-width: none; }
+    .config-actions .btn { width: 100%; }
+}
