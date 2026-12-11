@@ -31,16 +31,30 @@ class Cerveza extends Model
     public function ofertaActiva(): bool
     {
         $ahora = now();
-        return $this->precio_oferta !== null
-            && (float) $this->precio_oferta > 0
-            && (float) $this->precio_oferta < (float) $this->precio
+        $oferta = $this->importeOferta();
+        return $oferta > 0
+            && $oferta < (float) $this->precio
             && $this->oferta_desde !== null && $this->oferta_hasta !== null
             && $this->oferta_desde->lte($ahora) && $this->oferta_hasta->gt($ahora);
     }
 
     public function precioVigente(): float
     {
-        return round((float) ($this->ofertaActiva() ? $this->precio_oferta : $this->precio), 2);
+        return round((float) ($this->ofertaActiva() ? $this->importeOferta() : $this->precio), 2);
+    }
+
+    public static function calcularDescuento(float $precio, int $porcentaje): float
+    {
+        $centavos = (int) round($precio * 100);
+
+        return intdiv($centavos * (100 - $porcentaje) + 50, 100) / 100;
+    }
+
+    private function importeOferta(): float
+    {
+        return $this->oferta_porcentaje === null
+            ? (float) $this->precio_oferta
+            : self::calcularDescuento((float) $this->precio, (int) $this->oferta_porcentaje);
     }
 
     public function getPrecioFinalAttribute(): float
@@ -56,14 +70,21 @@ class Cerveza extends Model
     public function getDescuentoPorcentajeAttribute(): int
     {
         return $this->ofertaActiva()
-            ? (int) floor((1 - $this->precioVigente() / (float) $this->precio) * 100 + 0.000001)
+            ? ($this->oferta_porcentaje ?? (int) floor((1 - $this->precioVigente() / (float) $this->precio) * 100 + 0.000001))
             : 0;
     }
 
     public function scopeEnOferta(Builder $query): Builder
     {
-        return $query->whereNotNull('precio_oferta')->where('precio_oferta', '>', 0)
-            ->whereColumn('precio_oferta', '<', 'precio')
+        return $query->where(function (Builder $ofertas) {
+            $ofertas->where(function (Builder $anteriores) {
+                $anteriores->where('precio_oferta', '>', 0)->whereColumn('precio_oferta', '<', 'precio');
+            })->orWhere(function (Builder $promociones) {
+                $promociones->whereNotNull('oferta_porcentaje')
+                    ->whereRaw('round(precio * (100 - oferta_porcentaje) / 100.0, 2) > 0')
+                    ->whereRaw('round(precio * (100 - oferta_porcentaje) / 100.0, 2) < precio');
+            });
+        })
             ->where('oferta_desde', '<=', now())->where('oferta_hasta', '>', now());
     }
 

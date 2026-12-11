@@ -60,8 +60,6 @@ class CervezaController extends Controller
             'descripcion' => 'nullable|string',
         ]);
 
-        $promocion = $this->validarPromocion($request);
-
         if (!$request->hasFile('imagen')) {
             return back()->withErrors(['imagen' => 'La imagen no se subió correctamente.']);
         }
@@ -72,21 +70,26 @@ class CervezaController extends Controller
 
         $url = Storage::disk('cloudinary')->url($path);
 
-        Cerveza::create([
-            ...$promocion,
-            'nombre' => $request->nombre,
-            'precio' => $request->precio,
-            'marca_id' => $request->marca_id,
-            'graduacion' => $request->graduacion,
-            'tipo_envase' => $request->tipo_envase,
-            'estilo_id' => $request->estilo_id,
-            'ibu' => $request->ibu,
-            'capacidad' => $request->capacidad,
-            'imagen' => $url,
-            'image_public_id' => $path,
-            'stock' => $request->stock,
-            'descripcion' => $request->descripcion,
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $url, $path) {
+            $cerveza = Cerveza::create([
+                'nombre' => $request->nombre,
+                'precio' => $request->precio,
+                'marca_id' => $request->marca_id,
+                'graduacion' => $request->graduacion,
+                'tipo_envase' => $request->tipo_envase,
+                'estilo_id' => $request->estilo_id,
+                'ibu' => $request->ibu,
+                'capacidad' => $request->capacidad,
+                'imagen' => $url,
+                'image_public_id' => $path,
+                'stock' => $request->stock,
+                'descripcion' => $request->descripcion,
+            ]);
+            \App\Services\EnviarPush::registrar("cerveza:$cerveza->id", 'novedades', null, [
+                'titulo' => 'Nueva cerveza en Beervana', 'texto' => $cerveza->nombre,
+                'ruta' => "/productos/$cerveza->id",
+            ]);
+        });
 
         return redirect()->route('cervezas.index')->with('success', 'Cerveza creada exitosamente');
     }
@@ -120,8 +123,6 @@ class CervezaController extends Controller
             'descripcion' => 'nullable|string',
         ]);
 
-        $promocion = $this->validarPromocion($request);
-
         if ($request->hasFile('imagen')) {
 
             if ($cerveza->image_public_id) {
@@ -139,25 +140,9 @@ class CervezaController extends Controller
 
         // Actualizar los demás campos
         $cerveza->fill($request->except(['imagen', 'destacado', 'orden_destacado', 'precio_oferta', 'oferta_desde', 'oferta_hasta']));
-        $cerveza->fill($promocion);
         $cerveza->save();
 
         return redirect()->route('cervezas.index')->with('success', 'Cerveza actualizada exitosamente');
-    }
-
-    private function validarPromocion(Request $request): array
-    {
-        $datos = $request->validate([
-            'precio_oferta' => 'nullable|numeric|min:0.01|lt:precio',
-            'oferta_desde' => 'nullable|required_with:precio_oferta|date',
-            'oferta_hasta' => 'nullable|required_with:precio_oferta|date|after:oferta_desde',
-        ]);
-
-        return [
-            'precio_oferta' => $datos['precio_oferta'] ?? null,
-            'oferta_desde' => isset($datos['precio_oferta']) ? $datos['oferta_desde'] : null,
-            'oferta_hasta' => isset($datos['precio_oferta']) ? $datos['oferta_hasta'] : null,
-        ];
     }
 
     public function destroy(Cerveza $cerveza)

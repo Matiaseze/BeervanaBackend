@@ -108,6 +108,15 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::resource('tipo-fermentaciones', TipoFermentacionController::class)
         ->parameters(['tipo-fermentaciones' => 'tipoFermentacion']);
     Route::resource('estilos', EstiloController::class);
+    Route::controller(\App\Http\Controllers\Admin\PromocionController::class)->prefix('promociones')->name('promociones.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/nueva', 'editar')->name('nueva');
+        Route::post('/', 'guardar')->name('guardar');
+        Route::get('/{id}/editar', 'editar')->whereNumber('id')->name('editar');
+        Route::put('/{id}', 'guardar')->whereNumber('id')->name('actualizar');
+        Route::patch('/anteriores/{id}', 'desactivarAnterior')->whereNumber('id')->name('desactivar-anterior');
+        Route::patch('/{id}/desactivar', 'desactivar')->whereNumber('id')->name('desactivar');
+    });
     Route::get('cervezas/destacadas', [DestacadasHomeController::class, 'index'])->name('cervezas.destacadas.index');
     Route::put('cervezas/destacadas', [DestacadasHomeController::class, 'update'])->name('cervezas.destacadas.update');
     Route::resource('cervezas', CervezaController::class)->parameters([

@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Services\EnviarPush;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class PushController extends Controller
+{
+    public function estado(Request $request)
+    {
+        $datos = $request->validate(['endpoint' => 'nullable|string|max:2048']);
+        $suscripcion = isset($datos['endpoint'])
+            ? $this->suscripciones($request, $datos['endpoint'])->first(['novedades', 'compras'])
+            : null;
+
+        return response()->json([
+            'clave_publica' => config('webpush.private_key') && config('webpush.subject') ? config('webpush.public_key') : null,
+            'preferencias' => $suscripcion ? [
+                'novedades' => (bool) $suscripcion->novedades,
+                'compras' => (bool) $suscripcion->compras,
+            ] : null,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function guardar(Request $request)
+    {
+        abort_unless(config('webpush.public_key') && config('webpush.private_key') && config('webpush.subject'), 503);
+        $datos = $request->validate([
+            'endpoint' => 'required|string|url:https|max:2048',
+            'p256dh' => ['required', 'regex:/^B[A-Za-z0-9_-]{86}$/D'],
+            'auth' => ['required', 'regex:/^[A-Za-z0-9_-]{22}$/D'],
+            'novedades' => 'required|boolean',
+            'compras' => 'required|boolean',
+        ]);
+
+        if (!EnviarPush::endpointAdmitido($datos['endpoint'])) {
+            throw ValidationException::withMessages(['endpoint' => 'Este servicio de notificaciones no está disponible.']);
+        }
+
+        $ahora = now();
+        $identificador = hash('sha256', $datos['endpoint']);
+        DB::transaction(function () use ($request, $datos, $identificador, $ahora) {
+            DB::table('push_suscripciones')->insertOrIgnore($datos + [
+                'identificador' => $identificador, 'user_id' => $request->user()->id,
+                'created_at' => $ahora, 'updated_at' => $ahora,
+            ]);
+            $fila = DB::table('push_suscripciones')->where('identificador', $identificador)->lockForUpdate()->first();
+            if (!hash_equals($fila->auth, $datos['auth']) || !hash_equals($fila->p256dh, $datos['p256dh'])) {
+                throw ValidationException::withMessages(['endpoint' => 'Renová la suscripción de este navegador.']);
+            }
+            $cambioCuenta = (int) $fila->user_id !== (int) $request->user()->id;
+            if ($cambioCuenta) {
+                DB::table('push_entregas')->where('suscripcion_id', $fila->id)->delete();
+            }
+            DB::table('push_suscripciones')->where('id', $fila->id)->update([
+                'user_id' => $request->user()->id, 'novedades' => $datos['novedades'],
+                'compras' => $datos['compras'], 'updated_at' => $ahora,
+                'created_at' => $cambioCuenta ? $ahora : $fila->created_at,
+            ]);
+        });
+
+        return response()->noContent();
+    }
+
+    public function borrar(Request $request)
+    {
+        $datos = $request->validate(['endpoint' => 'required|string|max:2048']);
+        $this->suscripciones($request, $datos['endpoint'])->delete();
+
+        return response()->noContent();
+    }
+
+    public function enviar(Request $request, EnviarPush $enviar)
+    {
+        $secreto = config('webpush.dispatch_secret');
+        abort_unless(is_string($secreto) && strlen($secreto) >= 32 && hash_equals($secreto, $request->bearerToken() ?? ''), 403);
+
+        return response()->json(['intentos' => $enviar->procesar()]);
+    }
+
+    private function suscripciones(Request $request, string $endpoint)
+    {
+        return DB::table('push_suscripciones')->where('user_id', $request->user()->id)
+            ->where('identificador', hash('sha256', $endpoint));
+    }
+}

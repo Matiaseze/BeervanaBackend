@@ -20,6 +20,8 @@ use App\Http\Controllers\WebhookMercadoPagoController;
 // Va sin auth porque quien llama es Mercado Pago, no una persona.
 Route::post('/webhooks/mercadopago', WebhookMercadoPagoController::class);
 
+Route::post('/tareas/push', [\App\Http\Controllers\Api\PushController::class, 'enviar'])->middleware('throttle:20,1');
+
 // Auth
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -39,6 +41,10 @@ Route::get('/cervezas/{id}', [CervezaController::class, 'show'])->whereNumber('i
 // no.bloqueado va acá y no en cada ruta: una cuenta bloqueada no tiene que
 // poder hacer nada, ni comprar ni mirar su carrito.
 Route::middleware(['auth:sanctum', 'no.bloqueado'])->group(function () {
+    Route::post('/push/estado', [\App\Http\Controllers\Api\PushController::class, 'estado']);
+    Route::put('/push/suscripcion', [\App\Http\Controllers\Api\PushController::class, 'guardar'])->middleware('throttle:20,1');
+    Route::delete('/push/suscripcion', [\App\Http\Controllers\Api\PushController::class, 'borrar']);
+
     Route::get('/mis-datos', function (Request $request) {
         return response()->json($request->user()->only(['name', 'email']))
             ->header('Cache-Control', 'private, no-store');
