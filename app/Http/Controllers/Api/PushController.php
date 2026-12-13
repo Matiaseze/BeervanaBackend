@@ -110,8 +110,18 @@ class PushController extends Controller
 
     public function enviar(Request $request, EnviarPush $enviar)
     {
-        $secreto = config('webpush.dispatch_secret');
-        abort_unless(is_string($secreto) && strlen($secreto) >= 32 && hash_equals($secreto, $request->bearerToken() ?? ''), 403);
+        // Dos secretos sirven y hacen lo mismo: CRON_SECRET es el que Vercel
+        // manda solo a los path targets de una Schedule, y el dispatch_secret
+        // queda para dispararlo a mano. Los dos se comparan siempre, sin cortar
+        // en el primero que da, para no delatar cuál fue el que coincidió.
+        $token = $request->bearerToken() ?? '';
+        $autorizado = false;
+        foreach ([config('webpush.dispatch_secret'), config('webpush.cron_secret')] as $secreto) {
+            if (is_string($secreto) && strlen($secreto) >= 32 && hash_equals($secreto, $token)) {
+                $autorizado = true;
+            }
+        }
+        abort_unless($autorizado, 403);
 
         return response()->json(['intentos' => $enviar->procesar()]);
     }

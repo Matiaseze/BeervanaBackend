@@ -15,6 +15,13 @@
         "VIEW_COMPILED_PATH": "/tmp",
         "LOG_CHANNEL": "stderr"
     },
+    "schedules": {
+        "push": {
+            "schedule": "*/15 * * * *",
+            "path": "/my_api/tareas/push",
+            "requestMethod": "POST"
+        }
+    },
     "routes": [
         {
             "src": "/build/assets/(.*)",
