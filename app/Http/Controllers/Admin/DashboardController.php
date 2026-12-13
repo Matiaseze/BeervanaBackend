@@ -65,10 +65,18 @@ class DashboardController extends Controller
         ->get(['id', 'nombre', 'stock']);
     $totalStockCritico = $alertas->count();
 
-    $ventas = app(VentasDashboard::class)->obtener();
+    $hoy = now('America/Argentina/Buenos_Aires')->toDateString();
+    $fechas = $request->validate([
+        'desde' => 'required_with:hasta|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.$hoy,
+        'hasta' => 'required_with:desde|date_format:Y-m-d|after_or_equal:desde|before_or_equal:'.$hoy,
+        'corte' => 'sometimes|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:'.$hoy,
+    ], ['hasta.after_or_equal' => 'Hasta debe ser igual o posterior a Desde.']);
+    $hasta = $fechas['hasta'] ?? $fechas['corte'] ?? $hoy;
+    $desde = $fechas['desde'] ?? substr($hasta, 0, 4).'-01-01';
+    $ventas = app(VentasDashboard::class)->obtener($hasta, $fechas['desde'] ?? null);
 
     return view('admin.dashboard', compact(
-        'ventas',
+        'ventas', 'hoy', 'desde', 'hasta',
         'cervezasPaginadas',
         'totalCervezas',
         'totalStock',

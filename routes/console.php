@@ -8,5 +8,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Artisan::command('push:enviar', function (\App\Services\EnviarPush $enviar) {
-    $this->info('Intentos de envío: '.$enviar->procesar());
+    $this->info('Entregas seleccionadas: '.$enviar->procesar());
 });
+ 
+\Illuminate\Support\Facades\Schedule::command('push:enviar')->everyMinute()->withoutOverlapping(5);

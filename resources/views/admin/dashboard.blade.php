@@ -49,7 +49,7 @@
                 <h2 id="dashboard-least-sold-title">Cervezas menos vendidas</h2>
                 <p class="sales-note">Ventas pagadas de cervezas con stock actual.</p>
                 @foreach ($ventas as $periodo => $venta)
-                    <div data-least-sold-period="{{ $periodo }}" @if ($periodo !== 'dia') hidden @endif>
+                    <div data-least-sold-period="{{ $periodo }}" @if ($periodo !== 'anio') hidden @endif>
                         <p class="sales-note">{{ $venta['titulo'] }} · {{ $venta['rango'] }}</p>
                         @if ($venta['menos_vendidas']->isEmpty())
                             <p class="dashboard-empty">No hay cervezas con stock actual.</p>
@@ -146,6 +146,10 @@
         }
     });
 
+    const fechasVentas = document.querySelector('.sales-dates');
+    fechasVentas.elements.desde.addEventListener('input', event => {
+        fechasVentas.elements.hasta.min = event.target.value || '2000-01-01';
+    });
     const ventasData = @json($ventas);
     const monedaVentas = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
     const ventasCanvas = document.getElementById('ventasChart');
@@ -163,16 +167,17 @@
                 label: context => monedaVentas.format(context.parsed.y),
             } } },
             scales: {
-                x: { grid: { display: false }, ticks: { maxTicksLimit: 8 }, title: { display: true, text: 'Hora argentina' } },
-                y: { beginAtZero: true, ticks: { callback: value => monedaVentas.format(value) } },
+                x: { grid: { display: false }, ticks: { maxTicksLimit: 12 }, title: { display: false, text: 'Mes' } },
+                y: { beginAtZero: true, ticks: { callback: value => '$ ' + (value >= 1000000 ? (value / 1000000).toLocaleString('es-AR', {maximumFractionDigits: 3}) + ' M' : value.toLocaleString('es-AR')) } },
             },
         },
     });
     function mostrarVentas(periodo) {
         const datos = ventasData[periodo];
+        document.querySelector('.sales-section .sales-summary').hidden = periodo !== 'rango';
         ventasChart.data.labels = datos.labels;
         ventasChart.data.datasets[0].data = datos.valores;
-        ventasChart.options.scales.x.title.text = periodo === 'dia' ? 'Hora argentina' : 'Día';
+        ventasChart.options.scales.x.title.text = periodo === 'anio' ? 'Mes' : 'Día';
         ventasChart.update();
         ventasCanvas.setAttribute('aria-label', `Ingresos ${datos.titulo.toLowerCase()}: ${monedaVentas.format(datos.total)}, ${datos.cantidad} ventas cobradas`);
         document.getElementById('sales-range').textContent = datos.rango + ' · Hora argentina';
@@ -190,7 +195,7 @@
     document.querySelectorAll('[data-sales-period]').forEach(button => {
         button.addEventListener('click', () => mostrarVentas(button.dataset.salesPeriod));
     });
-    mostrarVentas('dia');
+    mostrarVentas(ventasData.rango ? 'rango' : 'anio');
 </script>
 
 

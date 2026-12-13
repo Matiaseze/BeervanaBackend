@@ -101,3 +101,27 @@
     .users-page .users-table td.users-identity::before { display: none; }
     .users-page .users-actions { flex-wrap: wrap; }
 }
+
+.users-page .bv-accounts-head {
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+    margin:28px 0 16px; scroll-margin-top:90px;
+}
+.users-page .bv-accounts-head h2 { margin:0; font:400 30px/1.15 'Bebas Neue','Arial Narrow',sans-serif; }
+.bv-accounts-head h2 span { font:600 15px Arial,sans-serif; background:#efdbc1; padding:4px 8px; border-radius:7px; vertical-align:middle; }
+.users-page .bv-accounts-filter { display:flex; border:1px solid #70401d; border-radius:9px; overflow:hidden; }
+.users-page .bv-accounts-filter a {
+    display:flex; align-items:center; justify-content:center; min-height:44px; padding:6px clamp(8px,1.5vw,22px);
+    font:bold 15px Arial,sans-serif; text-decoration:none; background:#fffaf2; color:#35271f;
+}
+.users-page .bv-accounts-filter a + a { border-left:1px solid #70401d; }
+.users-page .bv-accounts-filter a:hover { background:#efdbc1; }
+.users-page .bv-accounts-filter a[aria-current] { background:#f8b931; }
+.users-page .bv-accounts-filter a:focus-visible { outline:3px solid #70401d; outline-offset:-4px; }
+.users-page .users-actions-column { width:126px; }
+.bv-account-state { font-weight:700; color:#24623e; white-space:nowrap; }
+.bv-account-state::before { content:'●'; margin-right:5px; }
+.bv-account-state.is-blocked { color:#a42a22; }
+@media(max-width:520px){
+    .users-page .bv-accounts-filter { width:100%; }
+    .users-page .bv-accounts-filter a { flex:1; font-size:13px; padding-inline:4px; }
+}

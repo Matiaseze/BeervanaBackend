@@ -68,7 +68,7 @@
             <div class="card p-3">
                 <h3 class="h5">Vista previa de precios</h3>
                 <div class="table-responsive">
-                    <table class="table">
+                    <table class="table table-striped table-custom align-middle">
                         <thead><tr><th>Producto</th><th>Precio habitual</th><th>Precio final</th></tr></thead>
                         <tbody id="precios-promocion"></tbody>
                     </table>
@@ -77,8 +77,8 @@
         </section>
     </div>
     <div class="d-flex justify-content-end gap-2 mt-3">
-        <a class="btn btn-outline-secondary" href="{{ route('promociones.index') }}">Cancelar</a>
-        <button class="btn btn-detail-custom">{{ $promocion ? 'Guardar cambios' : 'Publicar promoción' }}</button>
+        <a class="btn btn-cremita" href="{{ route('promociones.index') }}">Cancelar</a>
+        <button class="btn btn-solid"><i class="fas fa-save" aria-hidden="true"></i> {{ $promocion ? 'Guardar cambios' : 'Publicar promoción' }}</button>
     </div>
 </form>
 <script src="{{ asset('assets/js/promociones.js') }}" defer></script>

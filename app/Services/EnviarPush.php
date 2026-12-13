@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Models\Cerveza;
 use Illuminate\Support\Facades\DB;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
@@ -23,8 +24,17 @@ class EnviarPush
             || (bool) preg_match('/^[a-z0-9-]+\.push\.apple\.com$/D', $host);
     }
 
+    private static function categoria(string $clave): ?string
+    {
+        if (preg_match('/^cerveza:[0-9]+$/D', $clave)) return 'cervezas';
+        if (preg_match('/^promocion:[0-9]+$/D', $clave)) return 'promociones';
+        return null;
+    }
+
     public static function registrar(string $clave, string $tipo, ?int $usuario, array $contenido): void
     {
+        $tipo = self::categoria($clave);
+        if (!$tipo || $usuario !== null) return;
         DB::table('push_eventos')->insertOrIgnore([
             'clave' => $clave, 'tipo' => $tipo, 'user_id' => $usuario,
             'contenido' => json_encode($contenido, JSON_THROW_ON_ERROR), 'created_at' => now(),
@@ -46,6 +56,9 @@ class EnviarPush
         $this->prepararEntregas();
 
         $pendientes = DB::table('push_entregas')->whereNull('terminada_en')
+            // Dar tiempo a la pestaña activa para reclamar el aviso antes del push.
+            ->whereIn('evento_id', DB::table('push_eventos')->select('id')
+                ->where('created_at', '<=', now()->subSeconds(15)))
             ->orderBy('intentos')->orderBy('evento_id')->orderBy('suscripcion_id')->limit(8)->get();
         foreach ($pendientes as $pendiente) {
             DB::transaction(fn () => $this->entregar($webPush, $pendiente));
@@ -58,6 +71,7 @@ class EnviarPush
     {
         DB::transaction(function () {
             $promociones = DB::table('promociones')->where('habilitada', true)->whereNull('avisada_en')
+                ->whereIn('id', Cerveza::disponibles()->select('promocion_id')->whereNotNull('promocion_id'))
                 ->where('desde', '<=', now())->where('hasta', '>', now())->orderBy('id')->limit(20)->lockForUpdate()->get();
             foreach ($promociones as $promo) {
                 self::registrar("promocion:$promo->id", 'novedades', null, [
@@ -75,9 +89,10 @@ class EnviarPush
         DB::transaction(function () {
             $eventos = DB::table('push_eventos')->whereNull('procesado_en')->orderBy('id')->limit(20)->lockForUpdate()->get();
             foreach ($eventos as $evento) {
-                if (now()->subDay()->lt($evento->created_at)) {
+                $tipo = self::categoria($evento->clave);
+                if ($tipo && $evento->user_id === null && now()->subDay()->lt($evento->created_at)) {
                     $suscripciones = DB::table('push_suscripciones')
-                        ->where($evento->tipo, true)->where('created_at', '<=', $evento->created_at)
+                        ->where($tipo, true)->where('created_at', '<=', $evento->created_at)
                         ->when($evento->user_id !== null, fn ($query) => $query->where('user_id', $evento->user_id))
                         ->selectRaw('? as evento_id, id as suscripcion_id', [$evento->id]);
                     DB::table('push_entregas')->insertUsing(['evento_id', 'suscripcion_id'], $suscripciones);
@@ -101,13 +116,23 @@ class EnviarPush
         }
 
         $evento = DB::table('push_eventos')->find($pendiente->evento_id);
+        $internas = json_decode($suscripcion->canal_tienda ?? '{}', true);
+        if (isset($internas[$evento->clave]) && $internas[$evento->clave] > time() - 86400) {
+            $entrega->update(['terminada_en' => now()]);
+            return;
+        }
         $usuario = User::find($suscripcion->user_id);
-        $permitida = $usuario && !$usuario->estaBloqueado() && $suscripcion->{$evento->tipo}
+        $tipo = self::categoria($evento->clave);
+        $permitida = $tipo && $evento->user_id === null && $usuario && !$usuario->estaBloqueado() && $suscripcion->{$tipo}
             && ($evento->user_id === null || (int) $evento->user_id === (int) $usuario->id)
             && now()->subDay()->lt($evento->created_at) && self::endpointAdmitido($suscripcion->endpoint);
-        if ($permitida && str_starts_with($evento->clave, 'promocion:')) {
+        if ($permitida && $tipo === 'cervezas') {
+            $permitida = Cerveza::disponibles()->whereKey(substr($evento->clave, 8))->exists();
+        }
+        if ($permitida && $tipo === 'promociones') {
             $permitida = DB::table('promociones')->where('id', substr($evento->clave, 10))
-                ->where('habilitada', true)->where('desde', '<=', now())->where('hasta', '>', now())->exists();
+                ->where('habilitada', true)->where('desde', '<=', now())->where('hasta', '>', now())->exists()
+                && Cerveza::disponibles()->where('promocion_id', substr($evento->clave, 10))->exists();
         }
         if (!$permitida) {
             $entrega->update(['terminada_en' => now()]);

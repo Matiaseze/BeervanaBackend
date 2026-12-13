@@ -32,6 +32,8 @@
     @endif
 
     <form method="GET" action="{{ route('usuarios.index') }}" class="users-search">
+        <input type="hidden" name="personal" value="{{ $estadoPersonal }}">
+        <input type="hidden" name="clientes" value="{{ $estadoClientes }}">
         <div class="users-search-field">
             <label for="q" class="form-label">Buscar por nombre o correo</label>
             <input type="text" name="q" id="q" value="{{ $buscado }}" class="form-control"
@@ -42,19 +44,13 @@
         </div>
         @if ($buscado !== '')
             <div class="users-search-button">
-                <a href="{{ route('usuarios.index') }}" class="btn btn-outline-secondary w-100">Limpiar</a>
+                <a href="{{ route('usuarios.index', ['personal'=>$estadoPersonal,'clientes'=>$estadoClientes]) }}" class="btn btn-outline-secondary w-100">Limpiar</a>
             </div>
         @endif
     </form>
 
     {{-- ── Personal: los que entran al panel ──────────────────────────────── --}}
-    <h2 class="h5">
-        Personal <span class="badge bg-dark">{{ $personal->total() }}</span>
-    </h2>
-    <p class="text-muted small">
-        Empleados y administradores con acceso al panel.
-    </p>
-
+    @include('admin.partials.filtro-cuentas', ['grupo'=>'personal', 'seleccion'=>$estadoPersonal, 'total'=>$personal->total()])
     @if ($personal->isEmpty())
         <p class="text-muted fst-italic">No hay resultados.</p>
     @else
@@ -65,6 +61,7 @@
                         <th scope="col">Usuario</th>
                         <th>Rol actual</th>
                         <th class="users-role-column">Cambiar rol</th>
+                        <th>Estado</th>
                         <th class="users-actions-column">Acciones</th>
                     </tr>
                 </thead>
@@ -74,7 +71,6 @@
                             $motivoRol = $yo->motivoNoPuedeCambiarRol($usuario);
                             $motivoEditar = $yo->motivoNoPuedeEditar($usuario);
                             $motivoBloquear = $yo->motivoNoPuedeBloquear($usuario);
-                            $motivoEliminar = $yo->motivoNoPuedeEliminar($usuario);
                         @endphp
                         <tr @class(['table-warning' => $usuario->estaBloqueado()])>
                             <td data-label="Usuario" class="users-identity">
@@ -85,12 +81,6 @@
                                 @endif
                                 @if ($usuario->id === $yo->id)
                                     <span class="badge bg-light text-dark ms-1">Vos</span>
-                                @endif
-                                @if ($usuario->estaBloqueado())
-                                    <span class="badge bg-danger ms-1"
-                                          title="Bloqueado el {{ $usuario->bloqueado_en->format('d/m/Y H:i') }}">
-                                        Bloqueado
-                                    </span>
                                 @endif
                                 @if ($usuario->cobros_count)
                                     <div class="text-muted small">{{ $usuario->cobros_count }} cobro(s) registrado(s)</div>
@@ -110,6 +100,11 @@
                                     @include('admin.partials.form-rol', ['usuario' => $usuario])
                                 @endif
                             </td>
+                            <td data-label="Estado">
+                                <span class="bv-account-state {{ $usuario->estaBloqueado() ? 'is-blocked' : '' }}">
+                                    {{ $usuario->estaBloqueado() ? 'Bloqueado' : 'Activo' }}
+                                </span>
+                            </td>
                             <td data-label="Acciones">
                                 <div class="users-actions">
                                     @unless ($motivoEditar)
@@ -124,23 +119,6 @@
                                         @include('admin.partials.boton-bloqueo', ['usuario' => $usuario])
                                     @endunless
 
-                                    @if ($motivoEliminar)
-                                        {{-- Se muestra apagado y con el motivo al pasar el mouse:
-                                             si el botón desapareciera quedaría la duda de si existe. --}}
-                                        <button type="button" class="btn btn-sm btn-outline-danger" disabled
-                                                aria-label="Eliminar cuenta: {{ $motivoEliminar }}" title="{{ $motivoEliminar }}">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    @else
-                                        <button type="button" class="btn btn-sm btn-outline-danger users-action"
-                                            data-bs-toggle="modal" data-bs-target="#modal-accion-usuario"
-                                            data-user-action="eliminar" data-user-name="{{ $usuario->name }}"
-    data-user-email="{{ $usuario->email }}" data-user-role="{{ ['admin' => 'Administrador', 'empleado' => 'Empleado', 'cliente' => 'Cliente'][$usuario->rol] ?? $usuario->rol }}"
-                                            data-action-url="{{ route('usuarios.destroy', $usuario) }}"
-                                            aria-label="Eliminar cuenta de {{ $usuario->name }}" title="Eliminar cuenta">
-                                            <i class="fas fa-trash" aria-hidden="true"></i>
-                                        </button>
-                                    @endif
                                 </div>
 
                                 @if ($motivoEditar && $motivoBloquear)
@@ -156,13 +134,7 @@
     @endif
 
     {{-- ── Clientes: sin acceso al panel ──────────────────────────────────── --}}
-    <h2 class="h5">
-        Clientes <span class="badge bg-secondary">{{ $clientes->total() }}</span>
-    </h2>
-    <p class="text-muted small">
-        Cuentas de la tienda. Podés bloquear su acceso sin eliminar su historial.
-    </p>
-
+    @include('admin.partials.filtro-cuentas', ['grupo'=>'clientes', 'seleccion'=>$estadoClientes, 'total'=>$clientes->total()])
     @if ($clientes->isEmpty())
         <p class="text-muted fst-italic">No hay resultados.</p>
     @else
@@ -171,7 +143,8 @@
                 <thead >
                     <tr>
                         <th scope="col">Usuario</th>
-                        <th>Registrado</th>
+                        <th>Pedidos</th>
+                        <th>Última compra</th>
                         <th>Estado</th>
                         <th class="users-actions-column">Acciones</th>
                     </tr>
@@ -181,16 +154,12 @@
                         @php $motivoBloquear = $yo->motivoNoPuedeBloquear($usuario); @endphp
                         <tr @class(['table-warning' => $usuario->estaBloqueado()])>
                             <td data-label="Usuario" class="users-identity"><strong>{{ $usuario->name }}</strong><small class="users-email">{{ $usuario->email }}</small></td>
-                            <td data-label="Registrado"><small>{{ $usuario->created_at?->format('d/m/Y') }}</small></td>
+                            <td data-label="Pedidos">{{ $usuario->pedidos_count }}</td>
+                            <td data-label="Última compra">{{ $usuario->ultima_compra ? \Illuminate\Support\Carbon::parse($usuario->ultima_compra, 'UTC')->setTimezone('America/Argentina/Buenos_Aires')->format('d/m/Y') : '—' }}</td>
                             <td data-label="Estado">
-                                @if ($usuario->estaBloqueado())
-                                    <span class="badge bg-danger">Bloqueado</span>
-                                    <div class="text-muted small">
-                                        desde el {{ $usuario->bloqueado_en->format('d/m/Y H:i') }}
-                                    </div>
-                                @else
-                                    <span class="badge bg-success">Activo</span>
-                                @endif
+                                <span class="bv-account-state {{ $usuario->estaBloqueado() ? 'is-blocked' : '' }}">
+                                    {{ $usuario->estaBloqueado() ? 'Bloqueado' : 'Activo' }}
+                                </span>
                             </td>
                             <td data-label="Acciones">
                                 @if ($motivoBloquear)

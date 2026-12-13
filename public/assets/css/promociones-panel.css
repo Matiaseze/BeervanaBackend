@@ -1,0 +1,41 @@
+.bv-promos{background:#fffaf2;border:1px solid #d9c8b2;border-radius:12px;padding:clamp(12px,2vw,24px);container-type:inline-size;color:#35271f;margin-bottom:24px}
+.bv-promos header,.bv-promo-filters,.bv-promos .bv-promo-btn,.bv-promo-filters a{display:flex;align-items:center}
+.bv-promos header{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bv-promos h1{font:42px/1 'Bebas Neue','Arial Narrow',sans-serif;margin:0}
+.bv-promos .bv-promo-btn,.bv-promo-filters a{justify-content:center;gap:7px;border:1px solid transparent;border-radius:7px;font:bold 15px Arial,sans-serif;padding:0 10px;min-height:38px;background:#f6b633;color:#35271f;text-decoration:none}
+.bv-promos header .bv-promo-btn{font-size:17px;min-height:44px;padding-inline:16px}
+.bv-promo-filters{margin:20px 0;border-radius:8px;overflow:hidden;width:max-content;max-width:100%;border:1px solid #70401d;flex-wrap:wrap}
+.bv-promo-filters a{background:transparent;border:0;border-radius:0;padding:0 20px;min-height:41px;flex:auto}
+.bv-promo-filters a+a{border-left:1px solid #70401d}
+.bv-promo-filters a[aria-current]{background:#f6b633}
+.bv-promos :focus-visible{outline:3px solid #70401d;outline-offset:-3px}
+.bv-promos a:hover,.bv-promos button:enabled:hover{filter:brightness(.92)}
+.bv-promo-list{border:1px solid #d9c8b2;border-radius:10px;overflow:hidden}
+.bv-promo-list [role=row]{display:grid;grid-template-columns:2fr 1fr 1.2fr 303px;align-items:center;padding:8px 18px;min-height:50px;gap:10px}
+.bv-promo-list [role=row]:nth-child(odd){background:#f3eadc}
+.bv-promo-list .bv-promo-head:first-child{background:#ead8bc;font-weight:bold}
+.bv-promo-list [role=row]+[role=row]{border-top:1px solid #dfd2c1}
+.bv-promo-list [role=cell]:first-child{overflow-wrap:anywhere}
+.bv-promo-actions{display:grid;grid-template-columns:105px 134px 40px;gap:12px}
+.bv-promos .bv-off{background:#70401d;color:white}
+.bv-promos .bv-off:disabled{background:#e5ded4;border-color:#d5cbbe;color:#72695f;cursor:not-allowed}
+.bv-promos .bv-trash{grid-column:3;color:#ad3027;border:1px solid;background:#fffaf2}
+.bv-state{font-weight:bold;color:#675f58}
+.bv-state:before{content:"";display:inline-block;width:10px;height:10px;background:currentColor;border-radius:50%;margin-right:8px}
+.bv-state.vigente{color:#24623e}
+.bv-state.vencida{color:#a42a22}
+.bv-state.programada{color:#845009}
+#promo-info-nombre{overflow-wrap:anywhere}
+@container(max-width:800px){
+ .bv-promo-list .bv-promo-head:first-child{display:none}
+ .bv-promo-list [role=row]{grid-template-columns:minmax(0,1fr) auto;padding:12px}
+ .bv-state,.bv-promo-actions{grid-column:1/-1}
+ .bv-promo-actions{grid-template-columns:1fr 1.4fr 40px;gap:6px}
+ .bv-promo-actions .bv-promo-btn{padding:0;font-size:14px;min-height:42px}
+ .bv-promo-filters a{padding:0 9px;font-size:14px}
+}
+@container(max-width:420px){
+ .bv-promo-filters{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .bv-promo-filters a{border:1px solid #d9c8b2}
+ .bv-promo-actions .fa-pen{display:none}
+}

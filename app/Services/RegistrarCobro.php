@@ -98,12 +98,7 @@ class RegistrarCobro
                 'created_at' => now(),
             ]);
 
-            if ($pedido->user_id !== null) {
-                EnviarPush::registrar("factura:$factura->id", 'compras', (int) $pedido->user_id, [
-                    'titulo' => 'Pago confirmado', 'texto' => 'Tu factura está disponible en Beervana.',
-                    'ruta' => "/facturas/$factura->id",
-                ]);
-            }
+            // Factura solo en la campana.
 
             return $factura;
         });

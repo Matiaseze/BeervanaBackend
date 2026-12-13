@@ -12,10 +12,28 @@ use Illuminate\Validation\ValidationException;
 
 class PromocionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $ahora = now();
+        $filtros = ['todas' => 'Todas', 'vigente' => 'Vigentes', 'programada' => 'Programadas',
+            'vencida' => 'Vencidas', 'desactivada' => 'Desactivadas'];
+        $filtro = $request->query('estado', 'todas');
+        if (!is_string($filtro) || !isset($filtros[$filtro])) $filtro = 'todas';
+
+        $estados = DB::table('promociones')->select('promociones.*')->selectRaw(
+            "CASE WHEN NOT habilitada THEN 'desactivada' WHEN hasta <= ? THEN 'vencida'
+             WHEN desde > ? THEN 'programada' ELSE 'vigente' END AS estado", [$ahora, $ahora]);
+        $lista = DB::query()->fromSub($estados, 'listado');
+        if ($filtro !== 'programada' && !(clone $lista)->where('estado', 'programada')->exists()) {
+            unset($filtros['programada']);
+        }
+        if ($filtro !== 'todas') $lista->where('estado', $filtro);
+        $lista->orderByRaw("CASE estado WHEN 'vigente' THEN 1 WHEN 'programada' THEN 2
+            WHEN 'vencida' THEN 3 ELSE 4 END")->orderByDesc('id');
+
         return view('promociones.index', [
-            'promociones' => DB::table('promociones')->latest('id')->paginate(20),
+            'promociones' => $lista->paginate(20)->appends(['estado' => $filtro]),
+            'filtros' => $filtros, 'filtro' => $filtro,
             'anteriores' => Cerveza::whereNull('promocion_id')->whereNotNull('precio_oferta')
                 ->where('oferta_hasta', '>', now())->orderBy('nombre')->get(['id', 'nombre']),
         ]);
@@ -24,7 +42,7 @@ class PromocionController extends Controller
     public function editar(?int $id = null)
     {
         $promocion = $id === null ? null : DB::table('promociones')->find($id);
-        abort_if($id !== null && !$promocion, 404);
+        abort_if($id !== null && (!$promocion || !$promocion->habilitada), 404);
 
         return view('promociones.editar', [
             'promocion' => $promocion,
@@ -101,12 +119,34 @@ class PromocionController extends Controller
     public function desactivar(int $id)
     {
         DB::transaction(function () use ($id) {
-            abort_unless(DB::table('promociones')->lockForUpdate()->find($id), 404);
+            $promo = DB::table('promociones')->lockForUpdate()->find($id);
+            abort_unless($promo, 404);
+            if (!$promo->habilitada || now()->gte($promo->hasta)) {
+                throw ValidationException::withMessages(['estado' => 'La promoción ya venció o está desactivada.']);
+            }
             DB::table('promociones')->where('id', $id)->update(['habilitada' => false, 'updated_at' => now()]);
             $this->liberar($id);
         }, 3);
 
-        return redirect()->route('promociones.index')->with('success', 'Promoción desactivada.');
+        return redirect()->route('promociones.index', request()->only('estado'))->with('success', 'Promoción desactivada.');
+    }
+
+    public function eliminar(int $id)
+    {
+        DB::transaction(function () use ($id) {
+            abort_unless(DB::table('promociones')->lockForUpdate()->find($id), 404);
+            $this->liberar($id);
+            $evento = DB::table('push_eventos')->where('clave', "promocion:$id")->lockForUpdate()->first();
+            if ($evento) {
+                DB::table('push_eventos')->where('id', $evento->id)->whereNull('procesado_en')
+                    ->update(['procesado_en' => now()]);
+                DB::table('push_entregas')->where('evento_id', $evento->id)->whereNull('terminada_en')
+                    ->update(['terminada_en' => now()]);
+            }
+            DB::table('promociones')->where('id', $id)->delete();
+        }, 3);
+
+        return redirect()->route('promociones.index', request()->only('estado'))->with('success', 'Promoción eliminada.');
     }
 
     public function desactivarAnterior(int $id)

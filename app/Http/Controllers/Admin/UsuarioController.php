@@ -30,24 +30,34 @@ class UsuarioController extends Controller
 
     public function index(Request $request)
     {
-        $buscado = trim((string) $request->query('q'));
+        $buscado = trim($request->string('q')->toString());
+        $estado = static function ($valor, $defecto) {
+            return in_array($valor, ['activos','todos','bloqueados'], true) ? $valor : $defecto;
+        };
+        $estadoPersonal = $estado($request->query('personal'), 'activos');
+        $estadoClientes = $estado($request->query('clientes'), 'todos');
 
-        $filtrar = fn ($query) => $buscado === ''
-            ? $query
-            : $query->where(function ($q) use ($buscado) {
-                $q->where('name', 'ilike', "%{$buscado}%")
-                  ->orWhere('email', 'ilike', "%{$buscado}%");
-            });
+        $filtrar = static function ($query, $filtro) use ($buscado) {
+            if ($buscado !== '') {
+                $query->where(function ($q) use ($buscado) {
+                    $q->whereLike('name', "%{$buscado}%")->orWhereLike('email', "%{$buscado}%");
+                });
+            }
+            if ($filtro === 'activos') $query->whereNull('bloqueado_en');
+            if ($filtro === 'bloqueados') $query->whereNotNull('bloqueado_en');
+            return $query->orderByRaw('CASE WHEN bloqueado_en IS NULL THEN 0 ELSE 1 END');
+        };
 
-        return view('admin.usuarios', [
-            'buscado' => $buscado,
-            'personal' => $filtrar(
-                User::whereIn('rol', User::ROLES_PERSONAL)->withCount('cobros')
-            )->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->orderBy('id')->paginate(15, ['*'], 'personal_page')->withQueryString(),
-            'clientes' => $filtrar(
-                User::where('rol', User::ROL_CLIENTE)
-            )->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
-        ]);
+        $personal = $filtrar(User::whereIn('rol', User::ROLES_PERSONAL), $estadoPersonal)
+            ->withCount('cobros')->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->orderBy('id')
+            ->paginate(15, ['*'], 'personal_page')->withQueryString()->fragment('personal');
+        $clientes = $filtrar(User::where('rol', User::ROL_CLIENTE), $estadoClientes)
+            ->withCount('pedidos')
+            ->addSelect(['ultima_compra' => \App\Models\Factura::selectRaw('MAX(created_at)')
+                ->whereColumn('facturas.user_id', 'users.id')])
+            ->orderBy('name')->orderBy('id')->paginate(15)->withQueryString()->fragment('clientes');
+
+        return view('admin.usuarios', compact('buscado', 'estadoPersonal', 'estadoClientes', 'personal', 'clientes'));
     }
 
     /**

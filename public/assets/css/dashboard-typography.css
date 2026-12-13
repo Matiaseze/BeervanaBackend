@@ -11,3 +11,47 @@
     .beervana-admin .admin-dashboard .metric-card h2 { font-size: 17px; }
     .beervana-admin .admin-dashboard :is(.dashboard-panel h2,.sales-section > h2,.sales-panel h3) { font-size: 25px; }
 }
+
+/* Ingresos por ventas */
+.sales-section { container-type: inline-size; }
+.sales-heading, .sales-heading h2 {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+}
+.sales-heading { justify-content: space-between; margin-bottom: 18px; }
+.sales-heading .sales-note, .sales-heading #sales-title { margin: 0; }
+.sales-heading .sales-note { margin-top: 5px; font-size: 14px; }
+.sales-dates { display:flex; align-items:end; flex-wrap:wrap; gap:12px; }
+.sales-dates label { display:grid; gap:4px; font-weight:600; color:#35271f; }
+.sales-dates input, .sales-dates button {
+    min-height:44px; padding:8px 12px; color:#35271f; border:1px solid #70401d;
+    background:#fffaf2; border-radius:8px; font:600 15px Arial,sans-serif;
+}
+.sales-dates input { min-width:0; width:100%; accent-color:#70401d; }
+.sales-dates button { padding-inline:22px; }
+.sales-dates button:hover { filter:brightness(.95); }
+.sales-section .sales-summary[hidden] { display:none!important; }
+#sales-title { scroll-margin-top:100px; }
+@container (max-width: 530px) {
+    .sales-dates { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr)); }
+    .sales-dates button { grid-column:1/-1; }
+}
+.sales-dates button, .beervana-admin .sales-tabs button[aria-pressed="true"] {
+    background: #f8b931; border-color: #edaa22; color: #35271f; font-weight: 600;
+}
+.sales-section :focus-visible { outline: 3px solid #8a5427; outline-offset: 2px; }
+.sales-section .sales-metrics { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.5cqw; }
+.sales-section .sales-card { padding: clamp(12px, 1.65cqw, 22px); }
+.sales-section .sales-amount { font-size: clamp(17px, 2.65cqw, 34px); }
+.sales-section .sales-change { font-size: clamp(13px, 1.48cqw, 18px); }
+.sales-section .sales-card small { font-size: clamp(12px, 1.33cqw, 16px); }
+.beervana-admin .sales-tabs button[aria-pressed="false"] {
+    background: #fffaf2; border-color: #946c4e; border-radius: 8px;
+}
+.beervana-admin .sales-tabs button[aria-pressed="false"]:hover { background: #f3eadc; }
+.sales-section .sales-chart { height: clamp(280px, 30cqw, 395px); }
+@container (max-width: 720px) {
+    .sales-section .sales-metrics { grid-template-columns: 1fr; gap: 10px; }
+    .sales-section .sales-amount { font-size: clamp(18px, 6cqw, 26px); }
+    .sales-section .sales-tabs { display: grid; grid-template-columns: repeat(auto-fit,minmax(76px,1fr)); width: 100%; }
+    .beervana-admin .sales-section .sales-tabs button { padding-inline: 4px; }
+}

@@ -51,6 +51,8 @@ Route::middleware(['auth:sanctum', 'no.bloqueado'])->group(function () {
     });
 
     Route::get('/avisos-de-pago', [AvisoDePagoController::class, 'index']);
+    Route::patch('/avisos-de-pago/visto', [AvisoDePagoController::class, 'visto']);
+    Route::put('/avisos-de-pago/preferencias', [AvisoDePagoController::class, 'guardar']);
     Route::patch('/avisos-de-pago/{id}/leer', [AvisoDePagoController::class, 'leer'])->whereNumber('id');
 
 
