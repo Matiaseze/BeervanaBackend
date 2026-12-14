@@ -1,6 +1,5 @@
 @php
     $errorTecnico = $errors->has('graduacion') || $errors->has('tipo_envase') || $errors->has('capacidad') || $errors->has('ibu');
-    $errorPromocion = $errors->has('destacado') || $errors->has('orden_destacado') || $errors->has('precio_oferta') || $errors->has('oferta_desde') || $errors->has('oferta_hasta');
 @endphp
 <div class="beer-editor-basics">
 <div class="mb-3">
@@ -78,12 +77,6 @@
     <label for="descripcion" class="form-label">Descripción</label>
     <textarea id="descripcion" name="descripcion" class="form-control">{{ old('descripcion', $cerveza->descripcion ?? '') }}</textarea>
 </div>
-<details class="beer-editor-section" data-beer-fold data-has-errors="{{ $errorPromocion ? '1' : '0' }}" open>
-    <summary><span>Destacados y ofertas</span><small>{{ old('destacado', $cerveza->destacado ?? false) ? 'Destacada en el home' : 'Sin destacar' }} · {{ filled(old('precio_oferta', $cerveza->precio_oferta ?? null)) ? 'Oferta configurada' : 'Sin oferta' }}</small></summary>
-    <div class="beer-editor-section-body">
-        @include('cervezas.partials.promocion')
-    </div>
-</details>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.beer-editor').forEach(function (form) {

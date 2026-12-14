@@ -10,46 +10,62 @@ use Illuminate\Support\Facades\DB;
 
 class VentasDashboard
 {
-    public function obtener(): array
+    public function obtener(?string $fecha = null, ?string $inicioRango = null): array
     {
         $zona = 'America/Argentina/Buenos_Aires';
         $ahora = CarbonImmutable::now($zona);
+        if ($fecha) {
+            $ahora = CarbonImmutable::parse($fecha, $zona)->endOfDay()->min($ahora);
+        }
         $periodos = [
-            'dia' => ['Hoy', $ahora->startOfDay(), $ahora->subDay()->startOfDay(), $ahora->subDay(), 'Ayer hasta la misma hora'],
-            'semana' => ['Esta semana', $ahora->startOfWeek(1), $ahora->subWeek()->startOfWeek(1), $ahora->subWeek(), 'Mismo tramo de la semana anterior'],
-            'mes' => ['Este mes', $ahora->startOfMonth(), $ahora->subMonthNoOverflow()->startOfMonth(), $ahora->subMonthNoOverflow(), 'Mismo tramo del mes anterior'],
+            'semana' => ['Semana del '.$ahora->startOfWeek(1)->format('d/m'), $ahora->startOfWeek(1), $ahora->subWeek()->startOfWeek(1), $ahora->subWeek(), 'Semana anterior'],
+            'mes' => [$ahora->locale('es')->isoFormat('MMMM YYYY'), $ahora->startOfMonth(), $ahora->subMonthNoOverflow()->startOfMonth(), $ahora->subMonthNoOverflow(), 'Mes anterior'],
+            'anio' => ['Año '.$ahora->year, $ahora->startOfYear(), $ahora->subYearNoOverflow()->startOfYear(), $ahora->subYearNoOverflow(), 'Año anterior'],
         ];
         // created_at conserva la hora del cobro; fecha solo tiene precisión de día.
         // Las escrituras de esta aplicación están configuradas en UTC.
-        $desde = $periodos['mes'][2]->min($periodos['semana'][2])->min($periodos['dia'][2]);
-        $facturas = Factura::query()
-            ->where('created_at', '>=', $desde->utc())
-            ->where('created_at', '<=', $ahora->utc())
-            ->get(['created_at', 'precio_total']);
-        $cobros = $facturas->map(function ($factura) use ($zona) {
-            return [
-                'momento' => CarbonImmutable::instance($factura->created_at)->setTimezone($zona),
-                'centavos' => (int) round((float) $factura->precio_total * 100),
-            ];
-        });
+        $desde = $periodos['anio'][1]->min($periodos['semana'][1]);
+        $dias = 0;
+        if ($inicioRango !== null) {
+            $primero = CarbonImmutable::parse($inicioRango, $zona)->startOfDay();
+            $dias = (int) $primero->diffInDays($ahora->startOfDay()) + 1;
+            $periodos['rango'] = ['Rango elegido', $primero, $primero->subDays($dias), $ahora->subDays($dias), 'Período anterior'];
+            $desde = $desde->min($primero);
+        }
+        $consulta = Factura::query()->whereBetween('created_at', [$desde->utc(), $ahora->utc()->format('Y-m-d H:i:s.u')]);
+        // Agrupar en la BD evita hidratar un año de modelos por cada visita.
+        $hora = DB::getDriverName() === 'pgsql' ? "date_trunc('hour', created_at)" : 'created_at';
+        $cobros = $consulta->toBase()->selectRaw("$hora as hora, sum(precio_total) as importe, count(*) as cantidad")
+            ->groupByRaw($hora)->get()->map(fn ($f) => [
+                'momento' => CarbonImmutable::parse($f->hora, 'UTC')->setTimezone($zona),
+                'centavos' => (int) round($f->importe * 100),
+                'cantidad' => (int) $f->cantidad,
+            ]);
         $resultado = [];
         foreach ($periodos as $clave => [$titulo, $inicio, $inicioAnterior, $finAnterior, $comparacion]) {
             $actuales = $cobros->filter(fn ($c) => $c['momento']->betweenIncluded($inicio, $ahora));
-            $anteriores = $cobros->filter(fn ($c) => $c['momento']->betweenIncluded($inicioAnterior, $finAnterior));
             $actual = $actuales->sum('centavos');
-            $anterior = $anteriores->sum('centavos');
+            $anterior = (int) round(Factura::query()
+                ->whereBetween('created_at', [$inicioAnterior->utc(), $finAnterior->utc()])->sum('precio_total') * 100);
             $diferencia = $actual - $anterior;
-            // Serie por intervalos: horas del día o días del calendario; no acumulada.
-            $labels = [];
-            $valores = [];
-            $cursor = $clave === 'dia' ? $inicio->startOfHour() : $inicio;
-            $agrupados = $actuales->groupBy(fn ($c) => $c['momento']->format($clave === 'dia' ? 'Y-m-d H' : 'Y-m-d'));
+            $labels = $valores = $cantidades = [];
+            $mensual = $clave === 'anio' || ($clave === 'rango' && $dias > 92);
+            $formato = $mensual ? 'Y-m' : 'Y-m-d';
+            $agrupados = $actuales->groupBy(fn ($c) => $c['momento']->format($formato));
+            $cursor = $mensual ? $inicio->startOfMonth() : $inicio;
             while ($cursor <= $ahora) {
-                $indice = $cursor->format($clave === 'dia' ? 'Y-m-d H' : 'Y-m-d');
-                $labels[] = $cursor->format($clave === 'dia' ? 'H:00' : 'd/m');
-                $valores[] = ($agrupados->get($indice)?->sum('centavos') ?? 0) / 100;
-                $cursor = $clave === 'dia' ? $cursor->addHour() : $cursor->addDay();
+                $grupo = $agrupados->get($cursor->format($formato));
+                $labels[] = match ($clave) {
+                    'anio' => $cursor->locale('es')->isoFormat('MMM'),
+                    'rango' => $mensual ? $cursor->locale('es')->isoFormat('MMM YY') : $cursor->format('d/m'),
+                    'semana' => $cursor->locale('es')->isoFormat('ddd DD'),
+                    default => $cursor->format('d/m'),
+                };
+                $valores[] = ($grupo?->sum('centavos') ?? 0) / 100;
+                $cantidades[] = $grupo?->sum('cantidad') ?? 0;
+                $cursor = $mensual ? $cursor->addMonth() : $cursor->addDay();
             }
+            $cantidad = array_sum($cantidades);
             $resultado[$clave] = [
                 'titulo' => $titulo,
                 'total' => $actual / 100,
@@ -58,8 +74,9 @@ class VentasDashboard
                 'porcentaje' => $anterior > 0 ? round($diferencia / $anterior * 100, 1) : null,
                 'tendencia' => $diferencia > 0 ? 'sube' : ($diferencia < 0 ? 'baja' : 'igual'),
                 'comparacion' => $comparacion,
-                'cantidad' => $actuales->count(),
-                'ticket_promedio' => $actuales->count() ? $actual / 100 / $actuales->count() : 0,
+                'cantidad' => $cantidad,
+                'ticket_promedio' => $cantidad ? $actual / 100 / $cantidad : 0,
+                'cantidades' => $cantidades,
                 'labels' => $labels,
                 'valores' => $valores,
                 'menos_vendidas' => $this->menosVendidas($inicio->utc(), $ahora->utc()),

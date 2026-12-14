@@ -4,7 +4,7 @@
     data-bs-toggle="modal" data-bs-target="#modal-accion-usuario"
     data-user-action="{{ $desbloquear ? 'desbloquear' : 'bloquear' }}"
     data-user-name="{{ $usuario->name }}"
-    data-user-email="{{ $usuario->email }}" data-user-role="{{ ['admin' => 'Administrador', 'empleado' => 'Empleado', 'cliente' => 'Cliente'][$usuario->rol] ?? $usuario->rol }}"
+    data-user-email="{{ $usuario->email }}" data-user-role="{{ $usuario->etiquetaRol() }}"
     data-action-url="{{ route($desbloquear ? 'usuarios.desbloquear' : 'usuarios.bloquear', $usuario) }}"
     title="{{ $desbloquear ? 'Desbloquear' : 'Bloquear' }} a {{ $usuario->name }}"
     aria-label="{{ $desbloquear ? 'Desbloquear' : 'Bloquear' }} a {{ $usuario->name }}">

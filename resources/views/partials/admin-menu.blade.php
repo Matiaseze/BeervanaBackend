@@ -5,6 +5,7 @@
     ];
     $enlacesAdmin = [
         ['admin.dashboard', 'admin.dashboard', 'fa-home', 'Dashboard'],
+        ['promociones.index', 'promociones.*', 'fa-tags', 'Promociones'],
         ['cervezas.index', 'cervezas.*', 'fa-beer', 'Cervezas'],
         ['marcas.index', 'marcas.*', 'fa-industry', 'Marcas'],
         ['tipo-fermentaciones.index', 'tipo-fermentaciones.*', 'fa-flask', 'Fermentaciones'],

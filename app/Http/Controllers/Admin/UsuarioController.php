@@ -10,8 +10,12 @@ use Illuminate\Validation\Rule;
 /**
  * Administración de usuarios. Se listan por separado los clientes (que no
  * entran al panel) del personal (empleados y administradores), porque son dos
- * poblaciones distintas con operaciones distintas: al personal se lo crea,
- * edita y elimina; a los clientes solo se los bloquea.
+ * poblaciones distintas con operaciones distintas: al personal se lo crea y
+ * edita; a los clientes solo se los atiende.
+ *
+ * Quién puede hacer qué sobre quién no se decide acá sino en User, que define
+ * cada permiso como el motivo por el que no se puede. El controlador pregunta
+ * y la vista pregunta lo mismo para no ofrecer botones que van a fallar.
  */
 class UsuarioController extends Controller
 {
@@ -30,24 +34,34 @@ class UsuarioController extends Controller
 
     public function index(Request $request)
     {
-        $buscado = trim((string) $request->query('q'));
+        $buscado = trim($request->string('q')->toString());
+        $estado = static function ($valor, $defecto) {
+            return in_array($valor, ['activos','todos','bloqueados'], true) ? $valor : $defecto;
+        };
+        $estadoPersonal = $estado($request->query('personal'), 'activos');
+        $estadoClientes = $estado($request->query('clientes'), 'todos');
 
-        $filtrar = fn ($query) => $buscado === ''
-            ? $query
-            : $query->where(function ($q) use ($buscado) {
-                $q->where('name', 'ilike', "%{$buscado}%")
-                  ->orWhere('email', 'ilike', "%{$buscado}%");
-            });
+        $filtrar = static function ($query, $filtro) use ($buscado) {
+            if ($buscado !== '') {
+                $query->where(function ($q) use ($buscado) {
+                    $q->whereLike('name', "%{$buscado}%")->orWhereLike('email', "%{$buscado}%");
+                });
+            }
+            if ($filtro === 'activos') $query->whereNull('bloqueado_en');
+            if ($filtro === 'bloqueados') $query->whereNotNull('bloqueado_en');
+            return $query->orderByRaw('CASE WHEN bloqueado_en IS NULL THEN 0 ELSE 1 END');
+        };
 
-        return view('admin.usuarios', [
-            'buscado' => $buscado,
-            'personal' => $filtrar(
-                User::whereIn('rol', User::ROLES_PERSONAL)->withCount('cobros')
-            )->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->orderBy('id')->paginate(15, ['*'], 'personal_page')->withQueryString(),
-            'clientes' => $filtrar(
-                User::where('rol', User::ROL_CLIENTE)
-            )->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
-        ]);
+        $personal = $filtrar(User::whereIn('rol', User::ROLES_PERSONAL), $estadoPersonal)
+            ->withCount('cobros')->orderByDesc('super_admin')->orderBy('rol')->orderBy('name')->orderBy('id')
+            ->paginate(15, ['*'], 'personal_page')->withQueryString()->fragment('personal');
+        $clientes = $filtrar(User::where('rol', User::ROL_CLIENTE), $estadoClientes)
+            ->withCount('pedidos')
+            ->addSelect(['ultima_compra' => \App\Models\Factura::selectRaw('MAX(created_at)')
+                ->whereColumn('facturas.user_id', 'users.id')])
+            ->orderBy('name')->orderBy('id')->paginate(15)->withQueryString()->fragment('clientes');
+
+        return view('admin.usuarios', compact('buscado', 'estadoPersonal', 'estadoClientes', 'personal', 'clientes'));
     }
 
     /**
@@ -57,12 +71,22 @@ class UsuarioController extends Controller
      */
     public function store(Request $request)
     {
+        $quienCrea = $request->user();
+
         $datos = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'rol' => ['required', Rule::in(User::ROLES_PERSONAL)],
         ], self::MENSAJES);
+
+        // La pantalla ya le ofrece solo los roles que puede repartir, así que
+        // esto cubre el caso de que el formulario llegue armado a mano. Va
+        // aparte de la validación porque el motivo explica cuál es la regla y
+        // se muestra arriba del listado, donde la persona lo va a leer.
+        if ($motivo = $quienCrea->motivoNoPuedeAsignarRol($datos['rol'])) {
+            return back()->with('error', $motivo);
+        }
 
         $usuario = User::create($datos);
 
@@ -98,17 +122,23 @@ class UsuarioController extends Controller
     /** Cambia el rol de un usuario, si quien lo pide tiene permiso. */
     public function cambiarRol(Request $request, User $usuario)
     {
+        $quienCambia = $request->user();
+
         $datos = $request->validate([
             'rol' => ['required', Rule::in(User::ROLES_PERSONAL)],
-        ]);
-
-        $quienCambia = $request->user();
+        ], self::MENSAJES);
 
         if (! $quienCambia->puedeCambiarRolDe($usuario)) {
             return back()->with(
                 'error',
                 $quienCambia->motivoNoPuedeCambiarRol($usuario) ?? 'No tenés permiso para cambiar ese rol.'
             );
+        }
+
+        // Ascender a alguien a administrador es la otra forma de que aparezca
+        // un administrador nuevo, así que pide lo mismo que crearlo.
+        if ($motivo = $quienCambia->motivoNoPuedeAsignarRol($datos['rol'])) {
+            return back()->with('error', $motivo);
         }
 
         if ($usuario->rol === $datos['rol']) {
@@ -158,7 +188,11 @@ class UsuarioController extends Controller
         return back()->with('exito', "Se desbloqueó la cuenta de {$usuario->name}.");
     }
 
-    /** Borrado real. Solo el super admin y solo sobre empleados sin historial. */
+    /**
+     * Baja lógica. La cuenta desaparece de los dos listados, también del filtro
+     * de bloqueados, pero la fila queda para que las facturas y los pedidos que
+     * la referencian sigan teniendo a quién apuntar.
+     */
     public function destroy(Request $request, User $usuario)
     {
         $quienElimina = $request->user();
@@ -168,9 +202,8 @@ class UsuarioController extends Controller
         }
 
         $nombre = $usuario->name;
-        $usuario->tokens()->delete();
-        $usuario->delete();
+        $usuario->eliminar();
 
-        return back()->with('exito', "Se eliminó la cuenta de {$nombre}.");
+        return back()->with('exito', "Se eliminó la cuenta de {$nombre}. Ya no aparece en los listados.");
     }
 }

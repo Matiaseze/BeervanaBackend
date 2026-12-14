@@ -93,6 +93,8 @@ class Pago extends Model
     /** El cajero que generó el cobro, si salió del mostrador. */
     public function iniciador()
     {
-        return $this->belongsTo(User::class, 'iniciado_por');
+        // Igual que en Factura: el historial del cobro no se pierde porque la
+        // cuenta del cajero se haya dado de baja.
+        return $this->belongsTo(User::class, 'iniciado_por')->withTrashed();
     }
 }

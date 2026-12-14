@@ -10,7 +10,9 @@ class EstiloController extends Controller
 {
     public function index()
     {
-        return response()->json(Estilo::orderBy('nombre')->get());
+        // Cambia muy de vez en cuando: se cachea más tiempo que el catálogo.
+        return response()->json(Estilo::orderBy('nombre')->get())
+            ->header('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
     }
 }
 

@@ -139,6 +139,10 @@ class PedidoController extends Controller
                     throw new \RuntimeException('Mercado Pago no devolvió un medio de pago disponible.');
                 }
 
+                \Illuminate\Support\Facades\DB::table('avisos_de_pedido')->insert([
+                    'user_id' => $pedido->user_id, 'pedido_id' => $pedido->id, 'created_at' => now(),
+                ]);
+
                 return [$pedido, $pago];
             });
         } catch (\Illuminate\Database\QueryException $e) {

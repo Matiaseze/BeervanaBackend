@@ -25,6 +25,9 @@ class HomeController extends Controller
         return response()->json([
             'destacados' => $destacados->map($publicar),
             'ofertas' => $ofertas->map($publicar),
-        ])->header('Cache-Control', 'no-store');
+        // Era no-store, lo que obligaba a despertar la función y consultar a Neon
+        // en cada visita al inicio. Acá no hay nada por usuario: son las mismas
+        // destacadas y ofertas para todos, así que las puede servir el borde.
+        ])->header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     }
 }

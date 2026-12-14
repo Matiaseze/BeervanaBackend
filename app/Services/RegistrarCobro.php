@@ -98,6 +98,8 @@ class RegistrarCobro
                 'created_at' => now(),
             ]);
 
+            // Factura solo en la campana.
+
             return $factura;
         });
     }

@@ -1,6 +1,7 @@
 {
     "version": 2,
     "framework": null,
+    "regions": ["gru1"],
     "functions": {
         "api/index.php": {
             "runtime": "vercel-php@0.8.0"
@@ -14,6 +15,13 @@
         "APP_SERVICES_CACHE": "/tmp/services.php",
         "VIEW_COMPILED_PATH": "/tmp",
         "LOG_CHANNEL": "stderr"
+    },
+    "schedules": {
+        "push": {
+            "schedule": "*/15 * * * *",
+            "path": "/my_api/tareas/push",
+            "requestMethod": "POST"
+        }
     },
     "routes": [
         {

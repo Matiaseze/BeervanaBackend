@@ -18,7 +18,11 @@
 .users-page .users-table tbody tr { background: transparent; }
 .users-page .users-table .table-warning { --bs-table-bg: #FAEBE7; --bs-table-striped-bg: #F5E2DC; --bs-table-color: #35271F; --bs-table-striped-color: #35271F; }
 .users-page .users-email { display: block; font-size: 12px; color: #675547; overflow-wrap: anywhere; margin-top: 3px; }
-.users-role-column { width: 230px; }
+.users-role-column { width: 250px; }
+/* "Administrador" entero: con el ancho que se reparte solo, el select lo
+   cortaba en "Administrado". La clase users-role-column esta en el <th>, asi
+   que para la celda hay que apuntar al propio select. */
+.users-page select[name="rol"] { min-width: 10.5rem; }
 .users-actions-column { width: 220px; }
 .users-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .users-page .users-actions .btn-outline-secondary { background: #F0AD32; border-color: #E3A027; color: #342820; }
@@ -100,4 +104,28 @@
     .users-page .users-table td::before { display: block; margin-bottom: 5px; }
     .users-page .users-table td.users-identity::before { display: none; }
     .users-page .users-actions { flex-wrap: wrap; }
+}
+
+.users-page .bv-accounts-head {
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+    margin:28px 0 16px; scroll-margin-top:90px;
+}
+.users-page .bv-accounts-head h2 { margin:0; font:400 30px/1.15 'Bebas Neue','Arial Narrow',sans-serif; }
+.bv-accounts-head h2 span { font:600 15px Arial,sans-serif; background:#efdbc1; padding:4px 8px; border-radius:7px; vertical-align:middle; }
+.users-page .bv-accounts-filter { display:flex; border:1px solid #70401d; border-radius:9px; overflow:hidden; }
+.users-page .bv-accounts-filter a {
+    display:flex; align-items:center; justify-content:center; min-height:44px; padding:6px clamp(8px,1.5vw,22px);
+    font:bold 15px Arial,sans-serif; text-decoration:none; background:#fffaf2; color:#35271f;
+}
+.users-page .bv-accounts-filter a + a { border-left:1px solid #70401d; }
+.users-page .bv-accounts-filter a:hover { background:#efdbc1; }
+.users-page .bv-accounts-filter a[aria-current] { background:#f8b931; }
+.users-page .bv-accounts-filter a:focus-visible { outline:3px solid #70401d; outline-offset:-4px; }
+.users-page .users-actions-column { width:150px; }
+.bv-account-state { font-weight:700; color:#24623e; white-space:nowrap; }
+.bv-account-state::before { content:'●'; margin-right:5px; }
+.bv-account-state.is-blocked { color:#a42a22; }
+@media(max-width:520px){
+    .users-page .bv-accounts-filter { width:100%; }
+    .users-page .bv-accounts-filter a { flex:1; font-size:13px; padding-inline:4px; }
 }
