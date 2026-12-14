@@ -4,13 +4,14 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens;
+    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
 
     /** Compra. Se da de alta solo, desde el registro del frontend. */
     public const ROL_CLIENTE = 'cliente';
@@ -87,6 +88,30 @@ class User extends Authenticatable
         return (bool) $this->super_admin;
     }
 
+    /**
+     * Cómo se nombra este rol en el panel. El super admin se muestra aparte
+     * porque en la tabla users figura como 'admin' y, si no, dos filas con
+     * poderes muy distintos se leen igual.
+     */
+    public function etiquetaRol(): string
+    {
+        return $this->esSuperAdmin() ? 'Super-Administrador' : self::nombreDeRol($this->rol);
+    }
+
+    /**
+     * El nombre de un rol suelto, sin una cuenta detrás. Lo usan los selectores
+     * de alta y de cambio de rol, que ofrecen roles, no personas.
+     */
+    public static function nombreDeRol(string $rol): string
+    {
+        return match ($rol) {
+            self::ROL_ADMIN => 'Administrador',
+            self::ROL_EMPLEADO => 'Empleado',
+            self::ROL_CLIENTE => 'Cliente',
+            default => ucfirst($rol),
+        };
+    }
+
     // ── Bloqueo ──────────────────────────────────────────────────────────────
 
     public function estaBloqueado(): bool
@@ -111,6 +136,39 @@ class User extends Authenticatable
     // Cada permiso se define una sola vez, como el motivo por el que NO se
     // puede. El booleano se deriva de ahí.
 
+    /**
+     * Un administrador común no manda sobre otro administrador: bloquearlo,
+     * eliminarlo o degradarlo queda para el super admin. Si pudiera degradarlo
+     * a empleado tendría, de hecho, la forma de eliminarlo en dos pasos.
+     */
+    private function leQuedaGrande(self $otro): bool
+    {
+        return $otro->esAdmin() && ! $this->esSuperAdmin();
+    }
+
+    /** Roles que esta persona puede repartir desde el panel. */
+    public function rolesQuePuedeAsignar(): array
+    {
+        return array_values(array_filter(
+            self::ROLES_PERSONAL,
+            fn (string $rol) => $this->motivoNoPuedeAsignarRol($rol) === null,
+        ));
+    }
+
+    /**
+     * Vale para el alta y para el cambio de rol: son las dos maneras de que
+     * aparezca un administrador nuevo, así que la regla tiene que ser la misma
+     * en las dos o una se vuelve la puerta de atrás de la otra.
+     */
+    public function motivoNoPuedeAsignarRol(string $rol): ?string
+    {
+        if ($rol === self::ROL_ADMIN && ! $this->esSuperAdmin()) {
+            return 'Solo el super administrador puede nombrar administradores.';
+        }
+
+        return null;
+    }
+
     public function puedeCambiarRolDe(self $otro): bool
     {
         return $this->motivoNoPuedeCambiarRol($otro) === null;
@@ -132,6 +190,10 @@ class User extends Authenticatable
 
         if (! $otro->esPersonal()) {
             return 'Los clientes no cambian de rol. Para que alguien trabaje en el local hay que crearle una cuenta de personal.';
+        }
+
+        if ($this->leQuedaGrande($otro)) {
+            return 'Solo el super administrador puede cambiar el rol de un administrador.';
         }
 
         return null;
@@ -178,6 +240,10 @@ class User extends Authenticatable
             return 'Solo un administrador puede bloquear cuentas.';
         }
 
+        if ($this->leQuedaGrande($otro)) {
+            return 'Solo el super administrador puede bloquear a un administrador.';
+        }
+
         return null;
     }
 
@@ -186,34 +252,51 @@ class User extends Authenticatable
         return $this->motivoNoPuedeEliminar($otro) === null;
     }
 
-    /** Borrado real de la fila: la operación más restringida del panel. */
+    /**
+     * Baja lógica. Ya no hace falta exigir que la cuenta no tenga cobros ni
+     * pedidos: la fila se conserva, así que las facturas siguen pudiendo decir
+     * quién atendió. Lo único que cambia es que deja de aparecer en el panel.
+     */
     public function motivoNoPuedeEliminar(self $otro): ?string
     {
         if ($this->id === $otro->id) {
             return 'No podés eliminar tu propia cuenta.';
         }
 
-        if (! $this->esSuperAdmin()) {
-            return 'Solo el super administrador puede eliminar cuentas.';
+        if ($otro->esSuperAdmin()) {
+            return 'Al super administrador no se lo puede eliminar.';
+        }
+
+        if (! $this->esAdmin()) {
+            return 'Solo un administrador puede eliminar cuentas.';
+        }
+
+        // El super admin llega hasta acá y puede con cualquiera: personal y
+        // clientes por igual.
+        if ($this->esSuperAdmin()) {
+            return null;
         }
 
         if ($otro->esAdmin()) {
-            return 'A un administrador no se lo elimina. Degradalo a empleado primero.';
+            return 'Solo el super administrador puede eliminar a un administrador.';
         }
 
         if ($otro->esCliente()) {
-            return 'Los clientes no se eliminan porque tienen compras asociadas. Bloqueá la cuenta.';
-        }
-
-        if ($otro->cobros()->exists()) {
-            return 'Tiene cobros registrados y las facturas guardan quién atendió. Bloqueá la cuenta en vez de eliminarla.';
-        }
-
-        if ($otro->pedidos()->exists()) {
-            return 'Tiene pedidos asociados. Bloqueá la cuenta en vez de eliminarla.';
+            return 'Solo el super administrador puede eliminar clientes. Podés bloquear la cuenta.';
         }
 
         return null;
+    }
+
+    /**
+     * Saca la cuenta de todos los listados y le corta las sesiones abiertas.
+     * Lo segundo importa tanto como lo primero: sin esto la persona seguiría
+     * operando con el token que ya tenía hasta que venciera.
+     */
+    public function eliminar(): void
+    {
+        $this->tokens()->delete();
+        $this->delete();
     }
 
     /**

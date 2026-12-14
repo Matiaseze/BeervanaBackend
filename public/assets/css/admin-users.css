@@ -18,7 +18,11 @@
 .users-page .users-table tbody tr { background: transparent; }
 .users-page .users-table .table-warning { --bs-table-bg: #FAEBE7; --bs-table-striped-bg: #F5E2DC; --bs-table-color: #35271F; --bs-table-striped-color: #35271F; }
 .users-page .users-email { display: block; font-size: 12px; color: #675547; overflow-wrap: anywhere; margin-top: 3px; }
-.users-role-column { width: 230px; }
+.users-role-column { width: 250px; }
+/* "Administrador" entero: con el ancho que se reparte solo, el select lo
+   cortaba en "Administrado". La clase users-role-column esta en el <th>, asi
+   que para la celda hay que apuntar al propio select. */
+.users-page select[name="rol"] { min-width: 10.5rem; }
 .users-actions-column { width: 220px; }
 .users-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .users-page .users-actions .btn-outline-secondary { background: #F0AD32; border-color: #E3A027; color: #342820; }
@@ -117,7 +121,7 @@
 .users-page .bv-accounts-filter a:hover { background:#efdbc1; }
 .users-page .bv-accounts-filter a[aria-current] { background:#f8b931; }
 .users-page .bv-accounts-filter a:focus-visible { outline:3px solid #70401d; outline-offset:-4px; }
-.users-page .users-actions-column { width:126px; }
+.users-page .users-actions-column { width:150px; }
 .bv-account-state { font-weight:700; color:#24623e; white-space:nowrap; }
 .bv-account-state::before { content:'●'; margin-right:5px; }
 .bv-account-state.is-blocked { color:#a42a22; }

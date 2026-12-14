@@ -141,6 +141,44 @@ class UsuariosTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'colado@beervana.test']);
     }
 
+    public function test_un_admin_comun_no_crea_cuentas_de_administrador(): void
+    {
+        $this->actingAs($this->admin())->post('/usuarios', [
+            'name' => 'Jefe Colado',
+            'email' => 'jefe-colado@beervana.test',
+            'password' => 'clave-larga-1',
+            'password_confirmation' => 'clave-larga-1',
+            'rol' => User::ROL_ADMIN,
+        ])->assertSessionHas('error', 'Solo el super administrador puede nombrar administradores.');
+
+        $this->assertDatabaseMissing('users', ['email' => 'jefe-colado@beervana.test']);
+    }
+
+    public function test_el_super_admin_si_crea_cuentas_de_administrador(): void
+    {
+        $this->actingAs($this->superAdmin())->post('/usuarios', [
+            'name' => 'Mano Derecha',
+            'email' => 'mano@beervana.test',
+            'password' => 'clave-larga-1',
+            'password_confirmation' => 'clave-larga-1',
+            'rol' => User::ROL_ADMIN,
+        ])->assertSessionHas('exito');
+
+        $this->assertDatabaseHas('users', ['email' => 'mano@beervana.test', 'rol' => User::ROL_ADMIN]);
+    }
+
+    public function test_el_formulario_de_alta_ni_ofrece_el_rol_de_administrador(): void
+    {
+        // El bloqueo del servidor es la red: lo primero es no ofrecer algo que
+        // va a fallar.
+        $this->actingAs($this->admin())->get('/usuarios')->assertOk()
+            ->assertSee('Las cuentas de administrador las crea el super administrador.')
+            ->assertDontSee('<option value="admin"', false);
+
+        $this->actingAs($this->superAdmin())->get('/usuarios')->assertOk()
+            ->assertSee('<option value="admin"', false);
+    }
+
     public function test_el_alta_rechaza_un_email_repetido(): void
     {
         $this->crearUsuario(['email' => 'repetido@beervana.test']);
@@ -306,24 +344,59 @@ class UsuariosTest extends TestCase
 
     // ── Quién puede cambiar qué rol ──────────────────────────────────────────
 
-    public function test_un_admin_promueve_un_empleado_a_admin(): void
+    public function test_el_super_admin_promueve_un_empleado_a_admin(): void
     {
-        $admin = $this->admin();
+        $super = $this->superAdmin();
         $empleado = $this->empleado();
 
-        $this->cambiarRol($admin, $empleado, User::ROL_ADMIN)->assertSessionHas('exito');
+        $this->cambiarRol($super, $empleado, User::ROL_ADMIN)->assertSessionHas('exito');
 
         $this->assertSame(User::ROL_ADMIN, $empleado->fresh()->rol);
     }
 
-    public function test_un_admin_degrada_a_otro_admin_a_empleado(): void
+    public function test_un_admin_comun_no_nombra_administradores(): void
+    {
+        // Si pudiera, el límite de que no puede crearlos desde el alta no
+        // valdría nada: ascendería a un empleado y listo.
+        $admin = $this->admin();
+        $empleado = $this->empleado();
+
+        $this->cambiarRol($admin, $empleado, User::ROL_ADMIN)
+            ->assertSessionHas('error', 'Solo el super administrador puede nombrar administradores.');
+
+        $this->assertSame(User::ROL_EMPLEADO, $empleado->fresh()->rol);
+    }
+
+    public function test_el_super_admin_degrada_a_otro_admin_a_empleado(): void
+    {
+        $super = $this->superAdmin();
+        $otro = $this->admin();
+
+        $this->cambiarRol($super, $otro, User::ROL_EMPLEADO)->assertSessionHas('exito');
+
+        $this->assertSame(User::ROL_EMPLEADO, $otro->fresh()->rol);
+    }
+
+    public function test_un_admin_comun_no_degrada_a_otro_admin(): void
     {
         $admin = $this->admin();
         $otro = $this->admin();
 
-        $this->cambiarRol($admin, $otro, User::ROL_EMPLEADO)->assertSessionHas('exito');
+        $this->cambiarRol($admin, $otro, User::ROL_EMPLEADO)
+            ->assertSessionHas('error', 'Solo el super administrador puede cambiar el rol de un administrador.');
 
-        $this->assertSame(User::ROL_EMPLEADO, $otro->fresh()->rol);
+        $this->assertSame(User::ROL_ADMIN, $otro->fresh()->rol);
+    }
+
+    public function test_la_pantalla_no_le_ofrece_el_selector_de_rol_al_admin_comun(): void
+    {
+        // Como el único rol que puede repartir es el que el empleado ya tiene,
+        // el selector no ofrecería nada: en su lugar va el motivo.
+        $admin = $this->admin();
+        $this->empleado(['name' => 'Cajero Fijo']);
+
+        $this->actingAs($admin)->get('/usuarios')->assertOk()
+            ->assertSee('Solo el super administrador puede nombrar administradores.');
     }
 
     public function test_un_cliente_no_se_puede_promover_a_empleado(): void
@@ -437,28 +510,28 @@ class UsuariosTest extends TestCase
 
     public function test_un_empleado_promovido_a_admin_ya_puede_cambiar_roles(): void
     {
-        $jefe = $this->admin();
+        $super = $this->superAdmin();
         $empleado = $this->empleado();
-        $otroAdmin = $this->admin();
+        $otroEmpleado = $this->empleado();
 
-        // Antes de la promoción no puede
-        $this->cambiarRol($empleado, $otroAdmin, User::ROL_EMPLEADO)->assertRedirect(route('mostrador.index'));
+        // Antes de la promoción ni siquiera entra a la pantalla
+        $this->cambiarRol($empleado, $otroEmpleado, User::ROL_EMPLEADO)->assertRedirect(route('mostrador.index'));
 
-        $this->cambiarRol($jefe, $empleado, User::ROL_ADMIN)->assertSessionHas('exito');
+        $this->cambiarRol($super, $empleado, User::ROL_ADMIN)->assertSessionHas('exito');
 
-        // Ya como admin, tiene los mismos permisos que cualquier otro
-        $this->cambiarRol($empleado->fresh(), $otroAdmin, User::ROL_EMPLEADO)->assertSessionHas('exito');
-
-        $this->assertSame(User::ROL_EMPLEADO, $otroAdmin->fresh()->rol);
+        // Ya como admin manda sobre los empleados, que es hasta donde llega un
+        // administrador común: sobre otros administradores no.
+        $this->cambiarRol($empleado->fresh(), $otroEmpleado, User::ROL_EMPLEADO)
+            ->assertSessionHas('error');   // ya tiene ese rol, pero el permiso alcanzó
+        $this->actingAs($empleado->fresh())->get('/usuarios')->assertOk();
     }
 
     public function test_pero_al_super_admin_sigue_sin_poder_tocarlo(): void
     {
         $super = $this->superAdmin();
-        $jefe = $this->admin();
         $empleado = $this->empleado();
 
-        $this->cambiarRol($jefe, $empleado, User::ROL_ADMIN)->assertSessionHas('exito');
+        $this->cambiarRol($super, $empleado, User::ROL_ADMIN)->assertSessionHas('exito');
 
         $this->cambiarRol($empleado->fresh(), $super, User::ROL_EMPLEADO)
             ->assertSessionHas('error', 'El rol del super administrador es inmutable.');

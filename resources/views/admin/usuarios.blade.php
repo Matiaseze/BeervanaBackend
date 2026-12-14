@@ -3,12 +3,16 @@
 @section('title', 'Usuarios')
 
 @php
-    $etiquetaRol = [
-        'cliente' => ['texto' => 'Cliente', 'clase' => 'bg-secondary'],
-        'empleado' => ['texto' => 'Empleado', 'clase' => 'bg-info text-dark'],
-        'admin' => ['texto' => 'Administrador', 'clase' => 'bg-dark'],
+    // El texto de cada rol sale de User::etiquetaRol() para que el listado, el
+    // modal de confirmación y los mensajes de error digan todos lo mismo. Acá
+    // queda solo el color de la insignia.
+    $colorRol = [
+        'cliente' => 'bg-secondary',
+        'empleado' => 'bg-info text-dark',
+        'admin' => 'bg-dark',
     ];
     $yo = auth()->user();
+    $opcionesRol = $yo->rolesQuePuedeAsignar();
 @endphp
 
 @section('content')
@@ -71,6 +75,10 @@
                             $motivoRol = $yo->motivoNoPuedeCambiarRol($usuario);
                             $motivoEditar = $yo->motivoNoPuedeEditar($usuario);
                             $motivoBloquear = $yo->motivoNoPuedeBloquear($usuario);
+                            $motivoEliminar = $yo->motivoNoPuedeEliminar($usuario);
+                            // Si el único rol que puede repartir es el que la
+                            // cuenta ya tiene, el selector no ofrece nada.
+                            $hayOtroRol = (bool) array_diff($opcionesRol, [$usuario->rol]);
                         @endphp
                         <tr @class(['table-warning' => $usuario->estaBloqueado()])>
                             <td data-label="Usuario" class="users-identity">
@@ -87,17 +95,19 @@
                                 @endif
                             </td>
                             <td data-label="Rol actual">
-                                <span class="badge {{ $etiquetaRol[$usuario->rol]['clase'] }}">
-                                    {{ $etiquetaRol[$usuario->rol]['texto'] }}
+                                <span class="badge {{ $usuario->esSuperAdmin() ? 'bg-warning text-dark' : $colorRol[$usuario->rol] }}">
+                                    {{ $usuario->etiquetaRol() }}
                                 </span>
                             </td>
                             <td data-label="Cambiar rol">
-                                @if ($motivoRol)
+                                @if ($motivoRol || ! $hayOtroRol)
                                     {{-- El selector no aparece siquiera: el backend igual lo
                                          rechaza, pero ofrecer algo que va a fallar confunde. --}}
-                                    <small class="text-muted fst-italic">{{ $motivoRol }}</small>
+                                    <small class="text-muted fst-italic">
+                                        {{ $motivoRol ?? $yo->motivoNoPuedeAsignarRol(\App\Models\User::ROL_ADMIN) }}
+                                    </small>
                                 @else
-                                    @include('admin.partials.form-rol', ['usuario' => $usuario])
+                                    @include('admin.partials.form-rol', ['usuario' => $usuario, 'opcionesRol' => $opcionesRol])
                                 @endif
                             </td>
                             <td data-label="Estado">
@@ -119,9 +129,12 @@
                                         @include('admin.partials.boton-bloqueo', ['usuario' => $usuario])
                                     @endunless
 
+                                    @unless ($motivoEliminar)
+                                        @include('admin.partials.boton-eliminar', ['usuario' => $usuario])
+                                    @endunless
                                 </div>
 
-                                @if ($motivoEditar && $motivoBloquear)
+                                @if ($motivoEditar && $motivoBloquear && $motivoEliminar)
                                     <small class="text-muted fst-italic d-block mt-1">{{ $motivoEditar }}</small>
                                 @endif
                             </td>
@@ -151,7 +164,10 @@
                 </thead>
                 <tbody>
                     @foreach ($clientes as $usuario)
-                        @php $motivoBloquear = $yo->motivoNoPuedeBloquear($usuario); @endphp
+                        @php
+                            $motivoBloquear = $yo->motivoNoPuedeBloquear($usuario);
+                            $motivoEliminar = $yo->motivoNoPuedeEliminar($usuario);
+                        @endphp
                         <tr @class(['table-warning' => $usuario->estaBloqueado()])>
                             <td data-label="Usuario" class="users-identity"><strong>{{ $usuario->name }}</strong><small class="users-email">{{ $usuario->email }}</small></td>
                             <td data-label="Pedidos">{{ $usuario->pedidos_count }}</td>
@@ -162,10 +178,17 @@
                                 </span>
                             </td>
                             <td data-label="Acciones">
-                                @if ($motivoBloquear)
+                                @if ($motivoBloquear && $motivoEliminar)
                                     <small class="text-muted fst-italic">{{ $motivoBloquear }}</small>
                                 @else
-                                    @include('admin.partials.boton-bloqueo', ['usuario' => $usuario])
+                                    <div class="users-actions">
+                                        @unless ($motivoBloquear)
+                                            @include('admin.partials.boton-bloqueo', ['usuario' => $usuario])
+                                        @endunless
+                                        @unless ($motivoEliminar)
+                                            @include('admin.partials.boton-eliminar', ['usuario' => $usuario])
+                                        @endunless
+                                    </div>
                                 @endif
                             </td>
                         </tr>

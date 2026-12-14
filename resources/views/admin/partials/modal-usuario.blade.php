@@ -72,12 +72,15 @@
                         <label for="{{ $id }}-rol" class="form-label">Rol</label>
                         <select class="form-select @if ($abierto) @error('rol') is-invalid @enderror @endif"
                                 id="{{ $id }}-rol" name="rol" required>
-                            @foreach (\App\Models\User::ROLES_PERSONAL as $rol)
-                                <option value="{{ $rol }}" @selected(old('rol') === $rol)>{{ ucfirst($rol) }}</option>
+                            @foreach (auth()->user()->rolesQuePuedeAsignar() as $rol)
+                                <option value="{{ $rol }}" @selected(old('rol') === $rol)>{{ \App\Models\User::nombreDeRol($rol) }}</option>
                             @endforeach
                         </select>
                         <div class="form-text">
                             Un empleado ve el mostrador y sus cobros. Un administrador, además, todo el panel.
+                            @unless (auth()->user()->esSuperAdmin())
+                                Las cuentas de administrador las crea el super administrador.
+                            @endunless
                         </div>
                         @if ($abierto)
                             @error('rol') <div class="invalid-feedback">{{ $message }}</div> @enderror

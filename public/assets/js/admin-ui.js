@@ -52,7 +52,7 @@
         const actions = {
             bloquear: { title: 'Bloquear usuario', button: 'Bloquear usuario', message: 'Se cerrarán sus sesiones y no podrá acceder al sistema. Podés desbloquearlo cuando quieras.' },
             desbloquear: { title: 'Desbloquear usuario', button: 'Desbloquear usuario', message: 'Volverá a poder iniciar sesión y operar con su cuenta.' },
-            eliminar: { title: 'Eliminar usuario', button: 'Eliminar usuario', message: 'Se eliminará esta cuenta de forma permanente. Esta acción no se puede deshacer.' },
+            eliminar: { title: 'Eliminar usuario', button: 'Eliminar usuario', message: 'La cuenta desaparece del panel: no va a figurar ni entre los activos ni entre los bloqueados. Sus pedidos, facturas y cobros se conservan.' },
         };
         userModal.addEventListener('show.bs.modal', event => {
             const trigger = event.relatedTarget;

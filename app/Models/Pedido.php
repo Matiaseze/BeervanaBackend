@@ -80,9 +80,12 @@ class Pedido extends Model
         return $this->hasOne(Factura::class);
     }
 
+    // withTrashed: un comprobante tiene que poder decir a nombre de quién se
+    // hizo aunque después se haya dado de baja la cuenta. Sin esto la relación
+    // devuelve null y la tabla del panel se cae al pedir ->name.
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /**
