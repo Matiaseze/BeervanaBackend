@@ -1,6 +1,7 @@
 {
     "version": 2,
     "framework": null,
+    "regions": ["gru1"],
     "functions": {
         "api/index.php": {
             "runtime": "vercel-php@0.8.0"

@@ -10,6 +10,11 @@ use Minishlink\WebPush\WebPush;
 
 class EnviarPush
 {
+    // Segundos que se le dan a la pestaña abierta para reclamar el aviso por el
+    // canal interno antes de mandarlo como push. Lo usan el filtro de entregas
+    // y, al revés, el registro de promociones.
+    public const GRACIA_SEGUNDOS = 15;
+
     public static function endpointAdmitido(string $url): bool
     {
         $partes = parse_url($url);
@@ -31,13 +36,15 @@ class EnviarPush
         return null;
     }
 
-    public static function registrar(string $clave, string $tipo, ?int $usuario, array $contenido): void
+    public static function registrar(string $clave, string $tipo, ?int $usuario, array $contenido,
+        ?\DateTimeInterface $creadoEn = null): void
     {
         $tipo = self::categoria($clave);
         if (!$tipo || $usuario !== null) return;
         DB::table('push_eventos')->insertOrIgnore([
             'clave' => $clave, 'tipo' => $tipo, 'user_id' => $usuario,
-            'contenido' => json_encode($contenido, JSON_THROW_ON_ERROR), 'created_at' => now(),
+            'contenido' => json_encode($contenido, JSON_THROW_ON_ERROR),
+            'created_at' => $creadoEn ?? now(),
         ]);
     }
 
@@ -58,7 +65,7 @@ class EnviarPush
         $pendientes = DB::table('push_entregas')->whereNull('terminada_en')
             // Dar tiempo a la pestaña activa para reclamar el aviso antes del push.
             ->whereIn('evento_id', DB::table('push_eventos')->select('id')
-                ->where('created_at', '<=', now()->subSeconds(15)))
+                ->where('created_at', '<=', now()->subSeconds(self::GRACIA_SEGUNDOS)))
             ->orderBy('intentos')->orderBy('evento_id')->orderBy('suscripcion_id')->limit(8)->get();
         foreach ($pendientes as $pendiente) {
             DB::transaction(fn () => $this->entregar($webPush, $pendiente));
@@ -74,11 +81,19 @@ class EnviarPush
                 ->whereIn('id', Cerveza::disponibles()->select('promocion_id')->whereNotNull('promocion_id'))
                 ->where('desde', '<=', now())->where('hasta', '>', now())->orderBy('id')->limit(20)->lockForUpdate()->get();
             foreach ($promociones as $promo) {
+                // El aviso de una cerveza lo registra el panel al guardarla, así que
+                // para cuando pasa el envío ya cumplió la espera. El de una promoción,
+                // en cambio, nace acá adentro: si lo fechamos ahora queda con cero
+                // segundos, el filtro de abajo lo saltea y recién sale en la corrida
+                // siguiente. En Vercel eso son 15 minutos más de demora como mínimo.
+                // Fechándolo una vez cumplida la espera sale en esta misma pasada.
+                // Lo que se pierde es la ventaja inicial de la pestaña abierta; el
+                // canal_tienda igual sigue descartando lo que la tienda ya mostró.
                 self::registrar("promocion:$promo->id", 'novedades', null, [
                     'titulo' => "$promo->nombre · $promo->porcentaje% de descuento",
                     'texto' => 'Mirá las cervezas incluidas en la promoción.',
                     'ruta' => "/productos?promocion=$promo->id",
-                ]);
+                ], now()->subSeconds(self::GRACIA_SEGUNDOS + 1));
                 DB::table('promociones')->where('id', $promo->id)->update(['avisada_en' => now()]);
             }
         });

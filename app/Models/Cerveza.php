@@ -28,6 +28,10 @@ class Cerveza extends Model
 
     protected $appends = ['precio_final', 'oferta_activa', 'descuento_porcentaje'];
 
+    // Fuera del JSON: el frontend no los usa y en el catálogo se repiten 47 veces.
+    // Solo afecta la serialización; el panel los sigue leyendo como propiedades.
+    protected $hidden = ['updated_at', 'image_public_id', 'orden_destacado'];
+
     public function ofertaActiva(): bool
     {
         $ahora = now();

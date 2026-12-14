@@ -20,9 +20,12 @@ class CervezaController extends Controller
             $query->where('estilo_id', $request->estilo_id);
         }
 
-        return response()->json(
-            $query->orderBy('nombre')->get()
-        );
+        // El catálogo es público e igual para todos, así que lo puede servir el
+        // borde de Vercel en vez de despertar la función y consultar a Neon. Con
+        // s-maxage una respuesta vale 60 s, y durante 5 minutos más se entrega la
+        // copia vieja mientras se revalida por detrás: el usuario nunca espera.
+        return response()->json($query->orderBy('nombre')->get())
+            ->header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     }
 
     public function show(string $id)
