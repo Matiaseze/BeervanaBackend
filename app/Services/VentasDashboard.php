@@ -79,14 +79,15 @@ class VentasDashboard
                 'cantidades' => $cantidades,
                 'labels' => $labels,
                 'valores' => $valores,
-                'menos_vendidas' => $this->menosVendidas($inicio->utc(), $ahora->utc()),
+                'mas_vendidas' => $this->ranking($inicio->utc(), $ahora->utc(), true),
+                'menos_vendidas' => $this->ranking($inicio->utc(), $ahora->utc(), false),
                 'rango' => $inicio->format('d/m/Y H:i').' — '.$ahora->format('d/m/Y H:i'),
             ];
         }
         return $resultado;
     }
 
-    private function menosVendidas(CarbonImmutable $inicio, CarbonImmutable $fin): Collection
+    private function ranking(CarbonImmutable $inicio, CarbonImmutable $fin, bool $mayores): Collection
     {
         $unidadesVendidas = DB::table('pedido_items')
             ->join('pedidos', 'pedidos.id', '=', 'pedido_items.pedido_id')
@@ -105,10 +106,13 @@ class VentasDashboard
             ->leftJoinSub($unidadesVendidas, 'ventas_por_cerveza', function ($join) {
                 $join->on('cervezas.id', '=', 'ventas_por_cerveza.cerveza_id');
             })
-            ->where('cervezas.stock', '>', 0)
+            ->when($mayores,
+                fn ($q) => $q->where('ventas_por_cerveza.total_vendido', '>', 0),
+                fn ($q) => $q->where('cervezas.stock', '>', 0)
+            )
             ->select('cervezas.nombre', 'cervezas.stock')
             ->selectRaw('COALESCE(ventas_por_cerveza.total_vendido, 0) as total_vendido')
-            ->orderBy('total_vendido')
+            ->orderBy('total_vendido', $mayores ? 'desc' : 'asc')
             ->orderByDesc('cervezas.stock')
             ->orderBy('cervezas.nombre')
             ->orderBy('cervezas.id')

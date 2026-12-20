@@ -22,6 +22,9 @@ Route::post('/webhooks/mercadopago', WebhookMercadoPagoController::class);
 
 Route::post('/tareas/push', [\App\Http\Controllers\Api\PushController::class, 'enviar'])->middleware('throttle:20,1');
 
+Route::post('/trafico', \App\Http\Controllers\Api\TraficoController::class)
+    ->middleware(['throttle:60,1']);
+
 // Auth
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
