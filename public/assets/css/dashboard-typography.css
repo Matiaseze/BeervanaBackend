@@ -55,3 +55,61 @@
     .sales-section .sales-tabs { display: grid; grid-template-columns: repeat(auto-fit,minmax(76px,1fr)); width: 100%; }
     .beervana-admin .sales-section .sales-tabs button { padding-inline: 4px; }
 }
+
+/* Comparativa de ventas y actividad de la tienda */
+.admin-dashboard .dashboard-grid, .beer-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+.beer-pair[hidden] { display: none; }
+.admin-dashboard .dashboard-panel { background: #fffcf6; border: 1px solid #dfd2c1; border-radius: 16px; }
+.admin-dashboard .dashboard-panel h2 { margin-bottom: 5px; }
+.beer-ranking { table-layout: fixed; width: 100%; margin-top: 14px; font-size: 15px; }
+.beer-ranking th, .beer-ranking td {
+    padding: 12px 9px; border-bottom: 1px solid #eadfce; overflow-wrap: anywhere;
+    color: #38291f; font-variant-numeric: tabular-nums; vertical-align: middle;
+}
+.beer-ranking thead th { background: #f2e8d8; font-size: 14px; }
+.beer-ranking th:first-child { text-align: left; }
+.beer-ranking th:nth-child(2) { width: 92px; }
+.beer-ranking th:nth-child(3) { width: 66px; }
+.beer-ranking :is(td,th):not(:first-child) { text-align: right; }
+.beer-ranking td:nth-child(2) { font-weight: bold; }
+.beer-ranking tbody th { font-weight: 500; }
+.beer-ranking tbody tr:last-child > * { border-bottom: none; }
+.beer-ranking tbody tr:hover { background: #fff2d7; }
+.admin-dashboard .sales-chart { height: clamp(235px, 24cqw, 320px); }
+.admin-dashboard .sales-tabs button[aria-pressed=true] { background: #f4b335; color: #312014; border-color: #e6a426; }
+.admin-dashboard .dashboard-stock-scroll { overflow-x: auto; }
+.visits { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; }
+.visits .dashboard-chart { height: 190px; }
+.visits strong { font: 42px/1.2 'Bebas Neue', sans-serif; vertical-align: middle; margin-right: 6px; }
+.visit-breakdown { padding-left: 24px; border-left: 1px solid #dfd2c1; }
+.visit-breakdown label { display: block; margin-top: 24px; }
+.visit-breakdown b { float: right; }
+.visit-breakdown progress { display: block; width: 100%; height: 13px; margin-top: 8px; }
+.visits .sales-note { margin: 0; }
+@container admin-page (max-width: 795px) {
+    .admin-dashboard .dashboard-grid, .beer-pair, .visits { grid-template-columns: minmax(0,1fr); }
+    .visit-breakdown { border: 0; padding: 0; }
+}
+@container admin-page (max-width: 420px) {
+    .beer-ranking :is(th,td) { padding: 10px 4px; font-size: 13px; }
+    .beer-ranking th:nth-child(2) { width: 78px; }
+    .beer-ranking th:nth-child(3) { width: 52px; }
+}
+.visit-breakdown progress::-webkit-progress-bar { background: #eee4d6; border-radius: 8px; }
+.visit-breakdown progress::-webkit-progress-value { background: var(--bar-color, #eca321); border-radius: 8px; }
+.visit-breakdown label:nth-of-type(2) { --bar-color: #c45e1d; }
+.visit-breakdown label:last-child { --bar-color: #55321e; }
+.visit-breakdown progress { appearance: none; border: none; border-radius: 8px; background: #eee4d6; }
+.visit-breakdown progress::-moz-progress-bar { background: var(--bar-color, #eca321); border-radius: 8px; }
+@container admin-page (max-width: 560px) {
+    .admin-dashboard .dashboard-alert-link {
+        display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px;
+    }
+    .dashboard-alert-product { grid-column: 2 / -1; overflow-wrap: anywhere; }
+    .dashboard-alert-stock { grid-column: 1 / 3; justify-self: start; }
+    .dashboard-alert-action { grid-column: 3; }
+}

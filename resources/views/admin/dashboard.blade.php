@@ -36,54 +36,71 @@
             </ul>
         </section>
         @include('admin.partials.ventas-dashboard')
-        <section class="dashboard-panel"><h2>Facturación por cerveza</h2><div class="dashboard-chart"><canvas id="facturacionChart" role="img" aria-label="Facturación por cerveza"></canvas></div></section>
-        <div class="dashboard-rankings">
-            <section class="dashboard-panel"><h2>Cervezas más vendidas</h2><ol class="dashboard-ranking">
-                @forelse ($topCervezas as $cerveza)
-                    <li><span>{{ $cerveza->nombre }}</span><strong>{{ $cerveza->total_vendido }} <small>ventas</small></strong></li>
-                @empty
-                    <li class="dashboard-empty">No hay ventas registradas aún.</li>
-                @endforelse
-            </ol></section>
-            <section class="dashboard-panel" aria-labelledby="dashboard-least-sold-title">
-                <h2 id="dashboard-least-sold-title">Cervezas menos vendidas</h2>
-                <p class="sales-note">Ventas pagadas de cervezas con stock actual.</p>
-                @foreach ($ventas as $periodo => $venta)
-                    <div data-least-sold-period="{{ $periodo }}" @if ($periodo !== 'anio') hidden @endif>
-                        <p class="sales-note">{{ $venta['titulo'] }} · {{ $venta['rango'] }}</p>
-                        @if ($venta['menos_vendidas']->isEmpty())
-                            <p class="dashboard-empty">No hay cervezas con stock actual.</p>
-                        @else
-                            <table class="dashboard-least-sold" aria-labelledby="dashboard-least-sold-title">
-                                <thead>
+        @foreach ($ventas as $periodo => $venta)
+            <div class="dashboard-wide beer-pair" data-ranking="{{ $periodo }}" @if ($periodo !== 'anio') hidden @endif>
+                @foreach (['mas_vendidas' => 'Cervezas más vendidas', 'menos_vendidas' => 'Cervezas menos vendidas'] as $clave => $titulo)
+                    <section class="dashboard-panel">
+                        <h2>{{ $titulo }}</h2>
+                        <p class="sales-note">{{ $venta['rango'] }} · {{ $loop->first ? 'Incluye agotadas' : 'Solo con stock' }}</p>
+                        <table class="beer-ranking" aria-label="{{ $titulo }}">
+                            <thead><tr><th scope="col">Cerveza</th><th scope="col">Unidades</th><th scope="col">Stock</th></tr></thead>
+                            <tbody>
+                                @forelse ($venta[$clave] as $cerveza)
                                     <tr>
-                                        <th scope="col">Cerveza</th>
-                                        <th scope="col">Unidades vendidas</th>
-                                        <th scope="col">Stock actual</th>
+                                        <th scope="row">{{ $cerveza->nombre }}</th>
+                                        <td>{{ $cerveza->total_vendido }}</td>
+                                        <td>{{ $cerveza->stock }}</td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($venta['menos_vendidas'] as $cerveza)
-                                        <tr>
-                                            <th scope="row">{{ $cerveza->nombre }}</th>
-                                            <td>{{ $cerveza->total_vendido }}</td>
-                                            <td>{{ $cerveza->stock }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        @endif
-                    </div>
+                                @empty
+                                    <tr><td colspan="3">{{ $clave === 'mas_vendidas' ? 'Sin ventas en este período.' : 'Sin cervezas en stock.' }}</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </section>
                 @endforeach
-            </section>
-        </div>
-        <section class="dashboard-panel dashboard-wide" aria-labelledby="stock-por-marca">
-            <h2 id="stock-por-marca">Stock por marca</h2>
-            <div class="dashboard-stock-scroll" tabindex="0" role="region" aria-label="Gráfico de stock por marca">
-                <div class="dashboard-chart" style="min-width: {{ $stockPorMarca->count() * 85 }}px">
-                    <canvas id="stockChart" role="img" aria-label="Stock por marca"></canvas>
-                </div>
             </div>
+        @endforeach
+        <section class="dashboard-panel">
+            <h2>Facturación por cerveza</h2>
+            <p class="sales-note">Las 10 de mayor facturación histórica · ARS</p>
+            @if ($facturacionPorCerveza->isEmpty())
+                <p class="dashboard-empty">Sin ventas registradas.</p>
+            @else
+                <div class="dashboard-chart"><canvas id="facturacionChart" role="img" aria-label="Facturación por cerveza"></canvas></div>
+            @endif
+        </section>
+        <section class="dashboard-panel">
+            <h2>Stock por marca</h2>
+            <p class="sales-note">Unidades disponibles · Deslizá para ver más marcas</p>
+            @if ($stockPorMarca->isEmpty())
+                <p class="dashboard-empty">Sin marcas registradas.</p>
+            @else
+                <div class="dashboard-stock-scroll" tabindex="0" role="region" aria-label="Gráfico de stock por marca">
+                    <div class="dashboard-chart" style="min-width: {{ $stockPorMarca->count() * 60 }}px">
+                        <canvas id="stockChart" role="img" aria-label="Stock por marca"></canvas>
+                    </div>
+                </div>
+            @endif
+        </section>
+        <section class="dashboard-panel dashboard-wide visits">
+            <div>
+                <h2>Tráfico web · últimos 7 días</h2>
+                <p><strong>{{ number_format(array_sum($trafico), 0, ',', '.') }}</strong> vistas autorizadas</p>
+                <div class="dashboard-chart"><canvas id="visitasChart" role="img" aria-label="Vistas diarias de la tienda">
+                    @foreach ($traficoDiario as $dia => $vistas)
+                        {{ $dia }} · {{ $vistas }} vistas
+                    @endforeach
+                </canvas></div>
+            </div>
+            <div class="visit-breakdown">
+                <h2>Vistas por sección</h2>
+                @foreach (['inicio'=>'Inicio','catalogo'=>'Catálogo','ficha'=>'Fichas de producto'] as $clave => $etiqueta)
+                    <label>{{ $etiqueta }} <b>{{ number_format($trafico[$clave], 0, ',', '.') }}</b>
+                        <progress value="{{ $trafico[$clave] }}" max="{{ max(1, array_sum($trafico)) }}"></progress>
+                    </label>
+                @endforeach
+            </div>
+            <p class="sales-note dashboard-wide"><i class="fas fa-circle-info" aria-hidden="true"></i> Incluye hoy. Solo se cuentan vistas con autorización. Una persona puede generar varias vistas.</p>
         </section>
     </div>
 </section>
@@ -91,66 +108,82 @@
 <script>
     Chart.defaults.color = '#675547';
     Chart.defaults.font.family = 'Arial, sans-serif';
-    Chart.defaults.borderColor = '#D9C8B2';
-    const ctx = document.getElementById('stockChart').getContext('2d');
-
-    const stockChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: {{ Illuminate\Support\Js::from($stockPorMarca->keys()->all()) }},
-            datasets: [{
-                label: 'Stock total',
-                data: {{ Illuminate\Support\Js::from($stockPorMarca->values()->all()) }},
-                backgroundColor: '#342820',
-                borderColor: '#35271F',
-                borderWidth: 1,
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: { ticks: { autoSkip: false } },
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        stepSize: 10
-                    }
-                }
-            }
-        }
+    Chart.defaults.plugins.legend.display = false;
+    Chart.defaults.maintainAspectRatio = false;
+    const importes = {{ Js::from($facturacionPorCerveza) }};
+    const marcas = {{ Js::from($stockPorMarca->keys()) }};
+    const vistas = {{ Js::from($traficoDiario) }};
+    function abreviar(texto, limite) {
+        return texto.length > limite ? texto.slice(0, limite - 1) + '…' : texto;
+    }
+    if (importes.length) {
+        new Chart(document.getElementById('facturacionChart'), {
+            type: 'bar',
+            data: { labels: importes.map(i => i.cerveza), datasets: [{
+                data: importes.map(i => Number(i.total_facturado)), label: 'ARS',
+                backgroundColor: '#efa729', borderRadius: 5, maxBarThickness: 16
+            }] },
+            options: { indexAxis: 'y', scales: {
+                y: { grid: { display: false }, ticks: { autoSkip: false, callback(value) {
+                    return abreviar(this.getLabelForValue(value), this.chart.width < 400 ? 13 : 23);
+                } } },
+                x: { ticks: { maxTicksLimit: 4, callback: v => '$' + v.toLocaleString('es-AR', {notation:'compact'}) } }
+            } }
+        });
+    }
+    if (marcas.length) {
+        new Chart(document.getElementById('stockChart'), {
+            type: 'bar',
+            data: { labels: marcas, datasets: [{
+                data: {{ Js::from($stockPorMarca->values()) }}, label: 'Stock',
+                backgroundColor: '#87512c', borderRadius: 6, maxBarThickness: 36
+            }] },
+            options: { scales: {
+                x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 30,
+                    callback(value) { return abreviar(this.getLabelForValue(value), 14); } } },
+                y: { ticks: { precision: 0 } }
+            } }
+        });
+    }
+    new Chart(document.getElementById('visitasChart'), {
+        type: 'line',
+        data: { labels: Object.keys(vistas).map(d => d.slice(5).split('-').reverse().join('/')), datasets: [{
+            label: 'Vistas', data: Object.values(vistas), borderColor: '#df9011', pointBackgroundColor: '#fff',
+            pointRadius: 4, backgroundColor: 'rgba(240,173,50,.18)', fill: true, tension: .22
+        }] },
+        options: { scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, suggestedMax: 1, ticks: { precision: 0, maxTicksLimit: 6 } }
+        } }
     });
 
-    const ctxFacturacion = document.getElementById('facturacionChart').getContext('2d');
-    //Facturacion por cerveza
-    const facturacionChart = new Chart(ctxFacturacion, {
-        type: 'bar',
-        data: {
-            labels: {!! json_encode($facturacionPorCerveza->pluck('cerveza')) !!},
-            datasets: [{
-                label: 'Total Facturado ($)',
-                data: {!! json_encode($facturacionPorCerveza->pluck('total_facturado')) !!},
-                backgroundColor: '#F0AD32',
-                borderColor: '#E3A027',
-                borderWidth: 1,
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: {
-                    beginAtZero: true
-                }
-            }
+    // Alinear las filas por posición solo cuando las tablas comparten una fila.
+    function igualarFilas() {
+        const par = document.querySelector('[data-ranking]:not([hidden])');
+        const [a, b] = par.children;
+        const filas = [...a.querySelectorAll('h2, p, tr')];
+        const otras = [...b.querySelectorAll('h2, p, tr')];
+        [...filas, ...otras].forEach(el => el.style.height = '');
+        if (a.offsetTop !== b.offsetTop) return;
+        const altos = filas.map((el, i) => Math.max(el.offsetHeight, otras[i]?.offsetHeight || 0));
+        altos.forEach((alto, i) => {
+            if (otras[i]) filas[i].style.height = otras[i].style.height = alto + 'px';
+        });
+    }
+    let anchoAnterior;
+    new ResizeObserver(([entrada]) => {
+        if (entrada.contentRect.width !== anchoAnterior) {
+            anchoAnterior = entrada.contentRect.width;
+            igualarFilas();
         }
-    });
+    }).observe(document.querySelector('.dashboard-grid'));
+    document.fonts.ready.then(igualarFilas);
 
     const fechasVentas = document.querySelector('.sales-dates');
     fechasVentas.elements.desde.addEventListener('input', event => {
         fechasVentas.elements.hasta.min = event.target.value || '2000-01-01';
     });
-    const ventasData = @json($ventas);
+    const ventasData = {{ Js::from(collect($ventas)->map(fn ($v) => \Illuminate\Support\Arr::except($v, ['mas_vendidas', 'menos_vendidas']))) }};
     const monedaVentas = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
     const ventasCanvas = document.getElementById('ventasChart');
     const ventasChart = new Chart(ventasCanvas.getContext('2d'), {
@@ -174,7 +207,6 @@
     });
     function mostrarVentas(periodo) {
         const datos = ventasData[periodo];
-        document.querySelector('.sales-section .sales-summary').hidden = periodo !== 'rango';
         ventasChart.data.labels = datos.labels;
         ventasChart.data.datasets[0].data = datos.valores;
         ventasChart.options.scales.x.title.text = periodo === 'anio' ? 'Mes' : 'Día';
@@ -185,9 +217,10 @@
         document.getElementById('sales-count').textContent = datos.cantidad;
         document.getElementById('sales-average').textContent = monedaVentas.format(datos.ticket_promedio);
         document.getElementById('sales-empty').hidden = datos.cantidad > 0;
-        document.querySelectorAll('[data-least-sold-period]').forEach(panel => {
-            panel.hidden = panel.dataset.leastSoldPeriod !== periodo;
+        document.querySelectorAll('[data-ranking]').forEach(panel => {
+            panel.hidden = panel.dataset.ranking !== periodo;
         });
+        igualarFilas();
         document.querySelectorAll('[data-sales-period]').forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.salesPeriod === periodo));
         });

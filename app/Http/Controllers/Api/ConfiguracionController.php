@@ -21,6 +21,6 @@ class ConfiguracionController extends Controller
             'costo_envio' => Configuracion::costoEnvio(),
             'metodos' => Pedido::METODOS_ENTREGA,
             'horas_vencimiento_pedido' => Pedido::HORAS_VENCIMIENTO,
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 }
