@@ -29,10 +29,15 @@ class EnviarPush
             || (bool) preg_match('/^[a-z0-9-]+\.push\.apple\.com$/D', $host);
     }
 
+    public static function clavePromocion(object $promo): string
+    {
+        return "promocion:$promo->id".($promo->periodo > 1 ? ":$promo->periodo" : '');
+    }
+
     private static function categoria(string $clave): ?string
     {
         if (preg_match('/^cerveza:[0-9]+$/D', $clave)) return 'cervezas';
-        if (preg_match('/^promocion:[0-9]+$/D', $clave)) return 'promociones';
+        if (preg_match('/^promocion:[0-9]+(?::[0-9]+)?$/D', $clave)) return 'promociones';
         return null;
     }
 
@@ -81,19 +86,14 @@ class EnviarPush
                 ->whereIn('id', Cerveza::disponibles()->select('promocion_id')->whereNotNull('promocion_id'))
                 ->where('desde', '<=', now())->where('hasta', '>', now())->orderBy('id')->limit(20)->lockForUpdate()->get();
             foreach ($promociones as $promo) {
-                // El aviso de una cerveza lo registra el panel al guardarla, así que
-                // para cuando pasa el envío ya cumplió la espera. El de una promoción,
-                // en cambio, nace acá adentro: si lo fechamos ahora queda con cero
-                // segundos, el filtro de abajo lo saltea y recién sale en la corrida
-                // siguiente. En Vercel eso son 15 minutos más de demora como mínimo.
-                // Fechándolo una vez cumplida la espera sale en esta misma pasada.
-                // Lo que se pierde es la ventaja inicial de la pestaña abierta; el
-                // canal_tienda igual sigue descartando lo que la tienda ya mostró.
-                self::registrar("promocion:$promo->id", 'novedades', null, [
-                    'titulo' => "$promo->nombre · $promo->porcentaje% de descuento",
-                    'texto' => 'Mirá las cervezas incluidas en la promoción.',
+                // El alta efectiva define qué suscripciones existían y cuándo termina la espera.
+                $inicio = \Illuminate\Support\Carbon::parse(max($promo->desde, $promo->renovada_en ?? $promo->created_at ?? $promo->desde));
+                $renovada = $promo->periodo > 1;
+                self::registrar(self::clavePromocion($promo), 'novedades', null, [
+                    'titulo' => $renovada ? "¡Volvió $promo->nombre!" : "Nueva promoción · $promo->nombre",
+                    'texto' => "Aprovechá un $promo->porcentaje% de descuento en cervezas seleccionadas.",
                     'ruta' => "/productos?promocion=$promo->id",
-                ], now()->subSeconds(self::GRACIA_SEGUNDOS + 1));
+                ], $inicio);
                 DB::table('promociones')->where('id', $promo->id)->update(['avisada_en' => now()]);
             }
         });
@@ -131,6 +131,11 @@ class EnviarPush
         }
 
         $evento = DB::table('push_eventos')->find($pendiente->evento_id);
+        $identidad = ['user_id' => $suscripcion->user_id, 'clave' => $evento->clave];
+        if (DB::table('estado_novedades')->where($identidad)->whereNotNull('toast_en')->exists()) {
+            $entrega->update(['terminada_en' => now()]);
+            return;
+        }
         $internas = json_decode($suscripcion->canal_tienda ?? '{}', true);
         if (isset($internas[$evento->clave]) && $internas[$evento->clave] > time() - 86400) {
             $entrega->update(['terminada_en' => now()]);
@@ -145,9 +150,10 @@ class EnviarPush
             $permitida = Cerveza::disponibles()->whereKey(substr($evento->clave, 8))->exists();
         }
         if ($permitida && $tipo === 'promociones') {
-            $permitida = DB::table('promociones')->where('id', substr($evento->clave, 10))
+            $partes = explode(':', $evento->clave);
+            $permitida = DB::table('promociones')->where('id', $partes[1])->where('periodo', $partes[2] ?? 1)
                 ->where('habilitada', true)->where('desde', '<=', now())->where('hasta', '>', now())->exists()
-                && Cerveza::disponibles()->where('promocion_id', substr($evento->clave, 10))->exists();
+                && Cerveza::disponibles()->where('promocion_id', $partes[1])->exists();
         }
         if (!$permitida) {
             $entrega->update(['terminada_en' => now()]);
@@ -155,7 +161,10 @@ class EnviarPush
         }
 
         try {
-            $contenido = json_decode($evento->contenido, true, flags: JSON_THROW_ON_ERROR) + ['id' => $evento->clave];
+            $contenido = json_decode($evento->contenido, true, flags: JSON_THROW_ON_ERROR) + [
+                'id' => implode(':', array_slice(explode(':', $evento->clave), 0, 2)),
+                'evento' => $evento->clave,
+            ];
             $informe = $webPush->sendOneNotification(Subscription::create([
                 'endpoint' => $suscripcion->endpoint,
                 'keys' => ['p256dh' => $suscripcion->p256dh, 'auth' => $suscripcion->auth],
@@ -170,6 +179,10 @@ class EnviarPush
             $exito = false;
         }
 
+        if ($exito) {
+            DB::table('estado_novedades')->upsert([$identidad + ['push_en' => now()]],
+                ['user_id','clave'], ['push_en']);
+        }
         $intentos = $fila->intentos + 1;
         $entrega->update([
             'intentos' => $intentos,

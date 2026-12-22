@@ -12,6 +12,24 @@ class CervezaController extends Controller
     {
         $query = Cerveza::with('marca', 'estilo')->disponibles();
 
+        if ($request->boolean('vigentes')) {
+            $ahora = now();
+            $ids = \Illuminate\Support\Facades\DB::table('promociones')->select('id')
+                ->where('habilitada', true)->where('desde', '<=', $ahora)->where('hasta', '>', $ahora);
+            return response()->json($query->whereIn('promocion_id', $ids)->enOferta()->orderBy('nombre')->get())
+                ->header('Cache-Control', 'no-store');
+        }
+
+        // El enlace desde un aviso puede abrirse antes de que se renueve la caché general.
+        if ($request->filled('promocion')) {
+            $id = $request->validate(['promocion' => 'required|integer|min:1'])['promocion'];
+            $promo = \Illuminate\Support\Facades\DB::table('promociones')->where('id', $id)
+                ->where('habilitada', true)->where('desde', '<=', now())->where('hasta', '>', now())->first(['nombre']);
+            $lista = $promo ? $query->where('promocion_id', $id)->enOferta()->orderBy('nombre')->get() : [];
+            return response()->json(['nombre' => $promo?->nombre, 'productos' => $lista])
+                ->header('Cache-Control', 'no-store');
+        }
+
         if ($request->filled('marca_id')) {
             $query->where('marca_id', $request->marca_id);
         }
