@@ -38,43 +38,16 @@
                             <p class="text-muted small mb-4">
                                 El monto ya va en el código: no tiene que escribir nada.
                             </p>
-
-                            <details class="text-start small">
-                                <summary class="text-muted" style="cursor: pointer;">
-                                    ¿Prefiere pagar con tarjeta?
-                                </summary>
-                                <div class="mt-2">
-                                    <p class="text-muted mb-2">
-                                        Pasale este link, que abre el checkout de Mercado Pago:
-                                    </p>
-                                    <div class="input-group input-group-sm mb-2">
-                                        <input type="text" class="form-control" id="link-pago"
-                                               value="{{ $pago->init_point }}" readonly>
-                                        <button class="btn btn-outline-secondary" type="button" id="copiar-link">Copiar</button>
-                                    </div>
-                                    <a href="{{ $pago->init_point }}" target="_blank" rel="noopener"
-                                       class="btn btn-sm btn-outline-primary">Abrirlo acá</a>
-                                </div>
-                            </details>
                         @else
-                            {{-- Sin caja configurada no hay QR presencial. El cobro
-                                 sigue en pie por el link, así que se avisa y ya. --}}
-                            <div class="alert alert-secondary text-start small">
+                            {{-- Sin caja configurada no hay QR, y el cobro por Mercado
+                                 Pago se quedó sin vía: el link del checkout se quitó a
+                                 propósito, así que acá no hay nada que ofrecerle. --}}
+                            <div class="alert alert-warning text-start small mb-0">
                                 No hay caja de Mercado Pago configurada, así que no se puede
-                                generar el QR. El cobro funciona igual con el link de abajo.
-                                Para habilitarlo: <code>php artisan mp:caja</code>
+                                generar el QR y este cobro no se puede completar. Cancelá la
+                                espera y cobrale por otro medio.
+                                Para habilitar la caja: <code>php artisan mp:caja</code>
                             </div>
-
-                            <div class="input-group input-group-sm mb-3">
-                                <input type="text" class="form-control" id="link-pago"
-                                       value="{{ $pago->init_point }}" readonly>
-                                <button class="btn btn-outline-secondary" type="button" id="copiar-link">Copiar</button>
-                            </div>
-
-                            <a href="{{ $pago->init_point }}" target="_blank" rel="noopener"
-                               class="btn btn-sm btn-outline-primary mb-3">
-                                Abrir el checkout en otra pestaña
-                            </a>
                         @endif
                     </div>
 
@@ -139,18 +112,6 @@
             // La trama es larga: con corrección alta el código queda tan denso
             // que las cámaras lo leen peor. Media es el punto justo.
             correctLevel: QRCode.CorrectLevel.M,
-        });
-    }
-
-    var botonCopiar = document.getElementById('copiar-link');
-
-    if (botonCopiar) {
-        botonCopiar.addEventListener('click', function () {
-            var campo = document.getElementById('link-pago');
-            campo.select();
-            navigator.clipboard.writeText(campo.value);
-            botonCopiar.textContent = 'Copiado';
-            setTimeout(function () { botonCopiar.textContent = 'Copiar'; }, 1500);
         });
     }
 
