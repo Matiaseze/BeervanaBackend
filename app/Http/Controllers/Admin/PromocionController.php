@@ -31,8 +31,17 @@ class PromocionController extends Controller
         $lista->orderByRaw("CASE estado WHEN 'vigente' THEN 1 WHEN 'programada' THEN 2
             WHEN 'vencida' THEN 3 ELSE 4 END")->orderByDesc('id');
 
+        $pagina = $lista->paginate(20)->appends(['estado' => $filtro]);
+        $activas = $pagina->getCollection()->whereIn('estado', ['vigente', 'programada']);
+        $productos = $this->productosPorPromocion($activas->pluck('id')->all());
+        foreach ($pagina as $promo) {
+            $guardados = collect(json_decode($promo->detalle_cervezas ?? '[]', true));
+            $actuales = $productos->get($promo->id, collect());
+            $promo->filas = $this->filasDetalle($guardados, $actuales, $promo->porcentaje);
+        }
+
         return view('promociones.index', [
-            'promociones' => $lista->paginate(20)->appends(['estado' => $filtro]),
+            'promociones' => $pagina,
             'filtros' => $filtros, 'filtro' => $filtro,
             'anteriores' => Cerveza::whereNull('promocion_id')->whereNotNull('precio_oferta')
                 ->where('oferta_hasta', '>', now())->orderBy('nombre')->get(['id', 'nombre']),
@@ -96,13 +105,23 @@ class PromocionController extends Controller
                 }
             }
 
+            $marcas = Marca::whereIn('id', $seleccion->pluck('marca_id'))->pluck('nombre', 'id');
+            $detalle = $seleccion->sortBy('nombre')->map(fn ($c) =>
+                $this->filaPrecio($c, $marcas->get($c->marca_id), (int) $datos['porcentaje'])
+            )->values();
             $campos = [
+                'detalle_cervezas' => $detalle->toJson(),
                 'nombre' => $datos['nombre'], 'porcentaje' => $datos['porcentaje'],
                 'desde' => $desde, 'hasta' => $hasta, 'updated_at' => now(),
             ];
             if ($id === null) {
                 $id = DB::table('promociones')->insertGetId($campos + ['created_at' => now()]);
             } else {
+                if (now()->gte($actual->hasta)) {
+                    $campos['periodo'] = $actual->periodo + 1;
+                    $campos['avisada_en'] = null;
+                    $campos['renovada_en'] = now();
+                }
                 DB::table('promociones')->where('id', $id)->update($campos);
                 $this->liberar($id);
             }
@@ -124,7 +143,12 @@ class PromocionController extends Controller
             if (!$promo->habilitada || now()->gte($promo->hasta)) {
                 throw ValidationException::withMessages(['estado' => 'La promoción ya venció o está desactivada.']);
             }
-            DB::table('promociones')->where('id', $id)->update(['habilitada' => false, 'updated_at' => now()]);
+            $actuales = $this->productosPorPromocion([$id])->get($id, collect());
+            $filas = $this->filasDetalle(collect(json_decode($promo->detalle_cervezas ?? '[]', true)),
+                $actuales, $promo->porcentaje);
+            DB::table('promociones')->where('id', $id)->update([
+                'habilitada' => false, 'updated_at' => now(), 'detalle_cervezas' => $filas->toJson(),
+            ]);
             $this->liberar($id);
         }, 3);
 
@@ -134,9 +158,13 @@ class PromocionController extends Controller
     public function eliminar(int $id)
     {
         DB::transaction(function () use ($id) {
-            abort_unless(DB::table('promociones')->lockForUpdate()->find($id), 404);
+            $promo = DB::table('promociones')->lockForUpdate()->find($id);
+            abort_unless($promo, 404);
+            if ($promo->habilitada && now()->lt($promo->hasta)) {
+                throw ValidationException::withMessages(['estado' => 'Para eliminar esta promoción, primero debés desactivarla.']);
+            }
             $this->liberar($id);
-            $evento = DB::table('push_eventos')->where('clave', "promocion:$id")->lockForUpdate()->first();
+            $evento = DB::table('push_eventos')->where('clave', \App\Services\EnviarPush::clavePromocion($promo))->lockForUpdate()->first();
             if ($evento) {
                 DB::table('push_eventos')->where('id', $evento->id)->whereNull('procesado_en')
                     ->update(['procesado_en' => now()]);
@@ -156,6 +184,39 @@ class PromocionController extends Controller
         ]);
 
         return redirect()->route('promociones.index')->with('success', 'Oferta individual desactivada.');
+    }
+
+    private function productosPorPromocion(array $ids)
+    {
+        if (!$ids) return collect();
+        return DB::table('cervezas as c')->leftJoin('marcas as m', 'm.id', '=', 'c.marca_id')
+            ->whereIn('c.promocion_id', $ids)->orderBy('c.nombre')
+            ->get(['c.id','c.nombre','c.precio','c.promocion_id','m.nombre as marca'])->groupBy('promocion_id');
+    }
+
+    private function filaPrecio(object $c, ?string $marca, int $porcentaje): array
+    {
+        return ['id' => $c->id, 'marca' => $marca, 'nombre' => $c->nombre,
+            'original' => $c->precio, 'final' => Cerveza::calcularDescuento($c->precio, $porcentaje)];
+    }
+
+    private function filasDetalle($guardados, $actuales, int $porcentaje)
+    {
+        $porId = $actuales->keyBy('id');
+        $filas = collect();
+        foreach ($guardados as $fila) {
+            if (is_string($fila)) {
+                // En v2 y v3 solo se conservaba el texto de la cerveza.
+                $c = $porId->first(fn ($c) => (($c->marca ? $c->marca.' · ' : '').$c->nombre) === $fila);
+                if (!$c) {
+                    $partes = explode(' · ', $fila, 2);
+                    $filas->push(['marca' => count($partes) === 2 ? $partes[0] : null, 'nombre' => end($partes)]);
+                }
+                continue;
+            }
+            if (!$porId->has($fila['id'] ?? 0)) $filas->push($fila);
+        }
+        return $filas->concat($actuales->map(fn ($c) => $this->filaPrecio($c, $c->marca, $porcentaje)))->values();
     }
 
     private function liberar(int $id): void

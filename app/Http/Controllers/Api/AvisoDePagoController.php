@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Cerveza;
+use App\Services\EnviarPush;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,29 +14,37 @@ class AvisoDePagoController extends Controller
     {
         $p = DB::table('preferencias_campana')->where('user_id', $user)->first();
         return ['pedidos' => (bool) ($p->pedidos ?? true), 'pagos' => (bool) ($p->pagos ?? true),
-            'toast_cervezas' => (bool) ($p->toast_cervezas ?? true),
-            'toast_promociones' => (bool) ($p->toast_promociones ?? true)];
+            'toast_cervezas' => (bool) ($p->internas_confirmadas ?? false) && $p->toast_cervezas,
+            'toast_promociones' => (bool) ($p->internas_confirmadas ?? false) && $p->toast_promociones];
     }
 
-    private function novedades($ahora): array
+    private function novedades($ahora, array $categorias): array
     {
-        $desde = $ahora->copy()->subHours(24);
         $lista = [];
-        $ofertas = DB::table('promociones')->where('habilitada', true)
-            ->whereBetween('desde', [$desde, $ahora])->where('hasta', '>', $ahora)
-            ->whereIn('id', Cerveza::disponibles()->select('promocion_id')->whereNotNull('promocion_id'))
-            ->orderByDesc('desde')->limit(15)->get();
-        foreach ($ofertas as $p) {
-            $inicio = \Illuminate\Support\Carbon::parse($p->desde);
-            $lista[] = ['tipo' => 'promociones', 'id' => $p->id,
-                'texto' => "$p->nombre · $p->porcentaje% OFF",
-                'hasta' => min($inicio->addHours(24)->timestamp, \Illuminate\Support\Carbon::parse($p->hasta)->timestamp)];
+        $ayer = $ahora->copy()->subDay();
+        if ($categorias['promociones']) {
+            $ofertas = DB::table('promociones')->where('habilitada', true)
+                ->where('desde', '<=', $ahora)->where('hasta', '>', $ahora)
+                ->whereIn('id', Cerveza::disponibles()->select('promocion_id')->whereNotNull('promocion_id'))
+                ->orderByDesc('desde')->orderByDesc('id')
+                ->get(['id','periodo','nombre','porcentaje','desde','hasta','renovada_en','created_at']);
+            foreach ($ofertas as $p) {
+                $inicio = \Illuminate\Support\Carbon::parse(max($p->desde, $p->renovada_en ?? $p->created_at ?? $p->desde));
+                $lista[] = ['tipo' => 'promociones', 'id' => $p->id, 'clave' => EnviarPush::clavePromocion($p),
+                    'periodo' => (int) $p->periodo,
+                    'texto' => "$p->nombre · $p->porcentaje% OFF", 'reciente' => $inicio->gt($ayer),
+                    'hasta' => \Illuminate\Support\Carbon::parse($p->hasta)->timestamp];
+            }
         }
-        $productos = Cerveza::disponibles()->select('id','nombre','created_at')
-            ->whereBetween('created_at', [$desde, $ahora])->latest()->limit(15)->get();
-        foreach ($productos as $c) {
-            $lista[] = ['tipo' => 'cervezas', 'id' => $c->id, 'texto' => $c->nombre,
-                'hasta' => $c->created_at->copy()->addHours(24)->timestamp];
+        if ($categorias['cervezas']) {
+            $productos = Cerveza::disponibles()->select('id','nombre','created_at')
+                ->where('created_at', '>', $ahora->copy()->subHours(48))
+                ->where('created_at', '<=', $ahora)->latest()->orderByDesc('id')->get();
+            foreach ($productos as $c) {
+                $lista[] = ['tipo' => 'cervezas', 'id' => $c->id, 'clave' => "cerveza:$c->id",
+                    'texto' => $c->nombre, 'reciente' => $c->created_at->gt($ayer),
+                    'hasta' => $c->created_at->copy()->addHours(48)->timestamp];
+            }
         }
         return $lista;
     }
@@ -44,16 +53,76 @@ class AvisoDePagoController extends Controller
     {
         $datos = $request->validate(['pedidos' => 'required|boolean', 'pagos' => 'required|boolean',
             'toast_cervezas' => 'sometimes|boolean', 'toast_promociones' => 'sometimes|boolean']);
+        if (isset($datos['toast_cervezas'], $datos['toast_promociones'])) {
+            $datos['internas_confirmadas'] = true;
+        }
         DB::table('preferencias_campana')->upsert(
             [['user_id' => $request->user()->id] + $datos], ['user_id'], array_keys($datos)
         );
         return response()->noContent();
     }
 
+    private function categorias(int $user, array $prefs): array
+    {
+        $push = DB::table('push_suscripciones')->where('user_id', $user)->get(['cervezas','promociones']);
+        $categorias = [];
+        foreach (['cervezas','promociones'] as $tipo) {
+            $categorias[$tipo] = $prefs['toast_'.$tipo] || $push->contains(fn ($s) => (bool) $s->{$tipo});
+        }
+        return $categorias;
+    }
+
+    public function registrarNovedades(Request $request)
+    {
+        $datos = $request->validate([
+            'accion' => 'required|in:ver,toast',
+            'claves' => 'required|array|min:1|max:100',
+            'claves.*' => 'required|string|max:64|distinct',
+        ]);
+        $user = $request->user()->id;
+        $toast = $datos['accion'] === 'toast';
+        $prefs = $this->preferencias($user);
+        $catalogo = $this->novedades(now(), $this->categorias($user, $prefs));
+        $filas = [];
+        foreach ($catalogo as $a) {
+            if (!in_array($a['clave'], $datos['claves'], true)) continue;
+            if ($toast && (!$a['reciente'] || !$prefs['toast_'.$a['tipo']])) continue;
+            $filas[] = ['user_id' => $user, 'clave' => $a['clave']];
+        }
+        if (!$toast) {
+            if ($filas) {
+                $vistas = array_map(fn ($f) => $f + ['vista_en' => now()], $filas);
+                DB::table('estado_novedades')->upsert($vistas, ['user_id','clave'], ['vista_en']);
+            }
+            return response()->noContent();
+        }
+        abort_unless(count($datos['claves']) === 1, 422);
+        $mostrar = $filas && DB::transaction(function () use ($user, $filas) {
+            // El emisor push toma este mismo bloqueo antes de contactar al proveedor.
+            DB::table('push_suscripciones')->where('user_id', $user)->orderBy('id')->lockForUpdate()->get(['id']);
+            DB::table('estado_novedades')->insertOrIgnore($filas[0]);
+            return DB::table('estado_novedades')->where($filas[0])->whereNull('push_en')
+                ->whereNull('toast_en')->update(['toast_en' => now()]) === 1;
+        }, 3);
+        return response()->json(['mostrar' => $mostrar])->header('Cache-Control', 'private, no-store');
+    }
+
     public function index(Request $request)
     {
         $user = $request->user()->id;
         $prefs = $this->preferencias($user);
+        $categorias = $this->categorias($user, $prefs);
+        $panel = $request->boolean('panel');
+        $lista = ($panel || $request->boolean('catalogo')) ? $this->novedades(now(), $categorias) : [];
+        if ($lista) {
+            $estados = DB::table('estado_novedades')->where('user_id', $user)
+                ->whereIn('clave', array_column($lista, 'clave'))->get()->keyBy('clave');
+            foreach ($lista as $i => $a) {
+                $estado = $estados->get($a['clave']);
+                $lista[$i]['vista'] = isset($estado->vista_en);
+                $lista[$i]['avisada'] = isset($estado->toast_en) || isset($estado->push_en);
+            }
+        }
         $query = null;
         foreach (['pedidos' => 'avisos_de_pedido', 'pagos' => 'avisos_de_pago'] as $tipo => $tabla) {
             if (!$prefs[$tipo]) continue;
@@ -76,7 +145,8 @@ class AvisoDePagoController extends Controller
             $aviso->reciente = \Illuminate\Support\Carbon::parse($aviso->created_at)->gte($ahora->copy()->subHours(24));
         }
         return response()->json(['cuenta' => $user, 'ahora' => $ahora->timestamp,
-            'novedades' => $request->boolean('catalogo') ? $this->novedades($ahora) : [],
+            'comerciales' => $categorias, 'panel' => $panel,
+            'novedades' => $lista,
             'avisos' => $avisos, 'sin_leer' => $total, 'preferencias' => $prefs])
             ->header('Cache-Control', 'private, no-store');
     }

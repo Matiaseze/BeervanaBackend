@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/css/promociones-panel.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/promociones-panel.css') }}?v=20261222-4">
 <section class="bv-promos" aria-labelledby="promos-title">
     <header>
         <h1 id="promos-title">Promociones</h1>
@@ -20,23 +20,61 @@
             @endforeach
         </div>
         @foreach($promociones as $promo)
-            <div role="row">
-                <span role="cell">{{ $promo->nombre }}</span>
+            <div role="row" class="bv-promo-row">
+                <span role="cell"><button type="button" class="bv-ver-detalle" aria-expanded="false"
+                    aria-controls="detalle-{{ $promo->id }}">{{ $promo->nombre }}</button></span>
                 <span role="cell">{{ $promo->porcentaje }}%</span>
                 <span role="cell" class="bv-state {{ $promo->estado }}">{{ ucfirst($promo->estado) }}</span>
                 <div role="cell" class="bv-promo-actions">
                     @if($promo->habilitada)
                         <a class="bv-promo-btn" href="{{ route('promociones.editar',$promo->id) }}"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
-                        <button class="bv-promo-btn bv-off" type="button" @disabled($promo->estado === 'vencida')
+                    @endif
+                    @if(in_array($promo->estado, ['vigente','programada'], true))
+                        <button class="bv-promo-btn bv-off" type="button"
                             data-bs-toggle="modal" data-bs-target="#desactivarPromocion" data-nombre="{{ $promo->nombre }}"
                             data-url="{{ route('promociones.desactivar',['id'=>$promo->id,'estado'=>$filtro]) }}">Desactivar</button>
-                    @endif
+                        <span class="bv-bloqueado" tabindex="0" aria-label="Para eliminar esta promoción, primero debés desactivarla.">
+                            <button type="button" class="bv-promo-btn bv-trash" disabled aria-label="Eliminar promoción"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                        </span>
+                    @else
                     <button class="bv-promo-btn bv-trash" type="button" title="Eliminar promoción" aria-label="Eliminar {{ $promo->nombre }}"
                         data-bs-toggle="modal" data-bs-target="#borrarPromo" data-nombre="{{ $promo->nombre }}"
                         data-estado="{{ ucfirst($promo->estado) }}" data-descuento="{{ $promo->porcentaje }}"
                         data-url="{{ route('promociones.eliminar',['id'=>$promo->id,'estado'=>$filtro]) }}">
                         <i class="fas fa-trash" aria-hidden="true"></i>
                     </button>
+                    @endif
+                </div>
+                @php
+                    $zona = 'America/Argentina/Buenos_Aires';
+                    $inicio = \Carbon\Carbon::parse($promo->desde)->tz($zona);
+                    $fin = \Carbon\Carbon::parse($promo->hasta)->tz($zona);
+                @endphp
+                <div role="cell" class="bv-detalle" id="detalle-{{ $promo->id }}" hidden>
+                    <table aria-label="Detalle de {{ $promo->nombre }}">
+                        <thead><tr>
+                            @foreach(['Inicio' => $inicio, 'Fin' => $fin] as $etiqueta => $fecha)
+                                <th colspan="2"><span class="bv-fecha"><b>{{ $etiqueta }}</b>
+                                    <span>{{ $fecha->format('d/m/Y') }}</span><span>{{ $fecha->format('H:i') }}</span>
+                                </span></th>
+                            @endforeach
+                        </tr></thead>
+                        <tbody>
+                            @forelse($promo->filas as $fila)
+                                <tr>
+                                    <td colspan="2">@if(!empty($fila['marca']))<b>{{ $fila['marca'] }}</b> – @endif{{ $fila['nombre'] }}</td>
+                                    @if(isset($fila['original'], $fila['final']))
+                                        <td class="bv-antes"><del><span class="visually-hidden">Precio original </span>$ {{ number_format($fila['original'], 2, ',', '.') }}</del></td>
+                                        <td class="bv-ahora"><span class="visually-hidden">Con descuento </span>$ {{ number_format($fila['final'], 2, ',', '.') }}</td>
+                                    @else
+                                        <td colspan="2" class="bv-sin-precio">Sin precio registrado</td>
+                                    @endif
+                                </tr>
+                            @empty
+                                <tr><td colspan="4">Sin registro histórico de cervezas.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         @endforeach
@@ -70,6 +108,15 @@
     </div>
 </div>
 <script>
+document.querySelector('.bv-promo-list').addEventListener('click', event => {
+    const row = event.target.closest('.bv-promo-row');
+    if (!row || event.target.closest('.bv-promo-actions, .bv-detalle')) return;
+    const button = row.querySelector('.bv-ver-detalle');
+    const detail = row.querySelector('.bv-detalle');
+    detail.hidden = !detail.hidden;
+    button.setAttribute('aria-expanded', String(!detail.hidden));
+});
+
 document.getElementById('borrarPromo').addEventListener('show.bs.modal', event => {
     const {nombre, estado, descuento, url} = event.relatedTarget.dataset;
     const form = document.getElementById('borrarPromoForm');
@@ -78,9 +125,7 @@ document.getElementById('borrarPromo').addEventListener('show.bs.modal', event =
     document.getElementById('promo-info-iniciales').textContent = nombre.trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase();
     document.getElementById('promo-info-email').textContent = descuento + ' % de descuento';
     document.getElementById('promo-info-rol').textContent = estado;
-    const efecto = estado === 'Vigente' ? 'El descuento dejará de aplicarse a los productos asociados. ' :
-        estado === 'Programada' ? 'El descuento no se aplicará. ' : '';
-    document.getElementById('promo-info-mensaje').textContent = '¿Querés eliminar esta promoción? ' + efecto + 'Esta acción no se puede deshacer.';
+    document.getElementById('promo-info-mensaje').textContent = '¿Querés eliminar esta promoción? Esta acción no se puede deshacer.';
     document.getElementById('borrar-promo-confirmar').disabled = false;
 });
 document.getElementById('borrarPromoForm').addEventListener('submit', () => {

@@ -86,7 +86,8 @@ class CervezaController extends Controller
                 'descripcion' => $request->descripcion,
             ]);
             \App\Services\EnviarPush::registrar("cerveza:$cerveza->id", 'novedades', null, [
-                'titulo' => 'Nueva cerveza en Beervana', 'texto' => $cerveza->nombre,
+                'titulo' => '¡Nueva cerveza en Beervana!',
+                'texto' => "$cerveza->nombre · ¡Descubrí nuestra nueva incorporación!",
                 'ruta' => "/productos/$cerveza->id",
             ]);
         });

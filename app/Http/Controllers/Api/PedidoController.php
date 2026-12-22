@@ -21,10 +21,22 @@ class PedidoController extends Controller
     /* Pedidos del usuario, con el vencido ya reflejado en el estado. */
     public function index(Request $request)
     {
-        $pedidos = Pedido::with('items.cerveza', 'factura')
-            ->where('user_id', $request->user()->id)
+        $consulta = Pedido::where('user_id', $request->user()->id)
             ->conMedioElegido()
-            ->orderByDesc('id')
+            ->orderByDesc('id');
+
+        // La barra solo cuenta reservas vigentes. Mis compras conserva el historial completo.
+        if ($request->boolean('solo_pendientes')) {
+            $activos = $consulta->whereIn('estado', Pedido::ESTADOS_ACTIVOS)
+                ->get(['id', 'estado', 'expira_en'])
+                ->filter(fn (Pedido $pedido) => $pedido->estaVigente())
+                ->map(fn (Pedido $pedido) => $pedido->only(['id', 'estado']))
+                ->values();
+
+            return response()->json($activos)->header('Cache-Control', 'private, no-store');
+        }
+
+        $pedidos = $consulta->with('items.cerveza', 'factura')
             ->get()
             ->map(fn (Pedido $pedido) => $this->conEstadoReal($pedido));
 
